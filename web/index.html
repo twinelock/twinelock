@@ -171,7 +171,8 @@
           <div><dt>We can</dt><dd>Limit or close new deposits</dd></div>
           <div><dt>We cannot</dt><dd>Move, freeze or delay what is inside, or change the contract</dd></div>
           <div><dt>Second key</dt><dd>ML-DSA-87, NIST FIPS 204, the strongest of its three levels</dd></div>
-          <div><dt>Tests</dt><dd>27 on the vault contract, 7 end to end with real keys on a testnet fork, 21 signature vectors</dd></div>
+          <div><dt>Tests</dt><dd>27 on the vault contract, 6 end to end with real keys on a testnet fork, 21 signatures, valid and broken. <a class="link" href="https://github.com/twinelock/twinelock#run-it-locally" target="_blank" rel="noopener">Run them yourself</a></dd></div>
+          <div><dt>Source code</dt><dd><a class="link" href="https://github.com/twinelock/twinelock" target="_blank" rel="noopener">GitHub</a>, open under MIT. The wallet check is also <a class="link" href="https://www.npmjs.com/package/twinelock" target="_blank" rel="noopener">on npm</a></dd></div>
           <div><dt>Contract</dt><dd id="f-addr"><!--live-->—<!--/live--><!--preview Not deployed yet /preview--></dd></div>
         </dl>
       </div>
@@ -200,7 +201,7 @@
         <details><summary>Can I deposit real tokens?</summary><p><!--nomain-->No. The contract is not on Robinhood Chain mainnet and has not been audited. If a site using this name asks you to deposit real tokens today, it is not us.<!--/nomain--><!--main Only at twinelock.cloud/mainnet.html, and only while its limit is above zero. The limit counts everyone’s deposits together. It can go to zero at any time; withdrawals keep working. The contract is unaudited, so a bug could cost you everything you put in. We will never message you a deposit address. /main--></p></details>
         <details><summary>How is this different from a hardware wallet?</summary><p>A hardware wallet keeps one key safer. It is still one key, so a leaked seed phrase is enough to lose everything. Here a second, separate key has to sign too. You can use both together.</p></details>
         <details><summary>What if I lose the second key?</summary><p>You choose when you open the vault. Either your wallet can name a new second key that takes over after 30 days, and the old key can cancel that at any time; or nothing can replace it, and the tokens stay locked for good. Keep the key file in two places either way.</p></details>
-        <details><summary>What if my wallet is stolen?</summary><p>The thief cannot move what is in the vault. If you allowed replacement, they could ask for a new second key, and you have 30 days to cancel with yours. The vault shows a warning, and alerts can tell you at once.</p></details>
+        <details><summary>What if my wallet is stolen?</summary><p>The thief cannot move what is in the vault. If you allowed replacement, they could ask for a new second key, and you have 30 days to cancel with yours. The vault shows a warning, and alerts, if you turn them on, usually reach you within minutes.</p></details>
         <details><summary>Does this make my wallet quantum-safe?</summary><p>No. Your wallet still uses the same signature as every other wallet. Only what is in the vault needs the post-quantum key as well.</p></details>
         <details><summary>Where is my second key kept?</summary><p>It is made in your browser, encrypted with your password and saved there and as a file you download. It is never sent to us, and we cannot recover it.</p></details>
         <details><summary>What do you know about me?</summary><p>No account and no email. The wallet check runs in your browser and the address goes to Robinhood Chain, or to PublicNode, a second public node, when the first does not answer. Not to us. We count page events without IP or wallet addresses. If you turn on wallet alerts, our server keeps that address and your browser’s notification address until you turn them off, or until nobody has opened this site in that browser for 180 days. We remind you before that. Fonts come from Google and token pictures from CoinGecko, so those two see your IP address when the page loads.<!--live--> Vault alerts work the same way. The vault app also asks our server for your activity list by address; we do not store who asked.<!--/live--></p></details>
@@ -221,6 +222,7 @@
   <div class="wrap">
     <p>Built <!--live-->on<!--/live--><!--preview for /preview--> Robinhood Chain. Not affiliated with or endorsed by Robinhood. Stock tokens on Robinhood Chain are not available to US persons. Nothing here is financial advice. Contracts are unaudited.</p>
     <p>We never ask for a seed phrase, and we never message anyone an address to deposit to. Closing a permission in the wallet check sends an approval of zero.</p>
+    <p><a class="link" href="https://github.com/twinelock/twinelock" target="_blank" rel="noopener">Source on GitHub</a> · <a class="link" href="https://github.com/twinelock/twinelock/blob/main/docs/security.md" target="_blank" rel="noopener">What was checked, and what was not</a> · <a class="link" href="https://github.com/twinelock/twinelock/blob/main/SECURITY.md" target="_blank" rel="noopener">Report a security problem</a></p>
   </div>
 </footer>
 <script type="module" src="./src/landing.js"></script>

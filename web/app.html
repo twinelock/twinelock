@@ -36,7 +36,7 @@
         <p>The first key. <!--test-->You need a little free test ETH for gas: <a class="link" href="https://faucet.testnet.chain.robinhood.com" target="_blank" rel="noopener">get some here</a>.<!--/test--><!--real You need a little ETH on Robinhood Chain for gas. /real--></p>
         <div class="s-act" id="wallet-actions">
           <button class="btn btn-primary" id="btn-connect"><span class="lbl">Connect wallet</span></button>
-          <button class="btn btn-ghost" id="btn-local" hidden><span class="lbl">Use local test wallet</span></button>
+          <!--dev--><button class="btn btn-ghost" id="btn-local" hidden><span class="lbl">Use local test wallet</span></button><!--/dev-->
         </div>
       </li>
       <li id="s-key" data-state="todo">
@@ -96,7 +96,7 @@
       <label>Token <select id="in-token"></select></label>
       <label>Amount <input type="text" inputmode="decimal" id="in-amt" autocomplete="off" placeholder="0.0" /></label>
       <p class="help" id="in-bal">Wallet balance —</p>
-      <button class="linkbtn faucet" type="button" id="in-faucet" hidden><span class="lbl">Get 1,000 free test dollars</span></button>
+      <button class="linkbtn faucet" type="button" id="in-faucet" hidden><span class="lbl"><!--test-->Get 1,000 free test dollars<!--/test--></span></button>
       <!--real <p class="help" id="in-room"></p><label class="show risk-ok"><input type="checkbox" id="in-risk" /> <span>This is real money in an unaudited contract. I could lose all of it.</span></label> /real-->
       <button class="btn btn-primary" type="submit"><span class="lbl">Deposit</span></button>
       <p class="risk"><!--test-->Testnet and unaudited. Never send real tokens to these contracts.<!--/test--> Tokens sent straight to the contract address, not deposited here, cannot be recovered.</p>
@@ -180,7 +180,7 @@
     </form>
   </dialog>
 </main>
-<footer class="foot app-foot"><div class="wrap"><p>Runs on Robinhood Chain<!--test--> testnet<!--/test-->. Not affiliated with Robinhood. Contracts are unaudited. We never ask for a seed phrase or private key.</p></div></footer>
+<footer class="foot app-foot"><div class="wrap"><p>Runs on Robinhood Chain<!--test--> testnet<!--/test-->. Not affiliated with Robinhood. Contracts are unaudited. We never ask for a seed phrase or private key. <a class="link" href="https://github.com/twinelock/twinelock" target="_blank" rel="noopener">Source on GitHub</a></p></div></footer>
 <script type="module" src="./src/app.js"></script>
 </body>
 </html>

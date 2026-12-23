@@ -306,7 +306,7 @@ if (!PREVIEW) Promise.all(['/v1/main/config', '/v1/config'].map((p) => api(p).ca
     const copy = el('button', { class: 'linkbtn copy', type: 'button', text: 'Copy' });
     copyBtn(copy, c.vault, `${c.network} contract address`);
     const local = c.network === 'vault-local';
-    return el('span', { class: 'addr-net' }, el('span', { class: 'addr-row' }, local ? el('span', { class: 'mono', title: c.vault, text: short(c.vault) }) : el('a', { class: 'link mono', href: `${c.explorer}/address/${c.vault}`, target: '_blank', rel: 'noopener', text: short(c.vault) }), copy), el('span', { class: 'mute small', text: local ? 'local fork' : c.chainId === 4663 ? 'Robinhood Chain, real tokens' : 'Robinhood Chain testnet' }));
+    return el('span', { class: 'addr-net' }, el('span', { class: 'addr-row' }, local ? el('span', { class: 'mono', title: c.vault, text: short(c.vault) }) : el('a', { class: 'link mono', href: `${c.explorer}/address/${c.vault}?tab=contract`, target: '_blank', rel: 'noopener', text: short(c.vault) }), copy), el('span', { class: 'mute small', text: local ? 'local fork' : c.chainId === 4663 ? 'Robinhood Chain, real tokens. Source verified' : 'Robinhood Chain testnet. Source verified' }));
   });
   if (rows.length) $('#f-addr').replaceChildren(...rows);
 });

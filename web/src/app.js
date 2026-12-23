@@ -28,7 +28,7 @@ const pub = createPublicClient({ chain: CHAIN, transport: reader(cfg.rpc), polli
 const V = { address: cfg.vault, abi: ABI.vault };
 const TOK = new Map(cfg.tokens.map((t) => [t.token.toLowerCase(), t]));
 const tokOf = (a) => TOK.get(a.toLowerCase());
-if (LOCAL) $('#btn-local').hidden = false;
+if (LOCAL && $('#btn-local')) $('#btn-local').hidden = false;
 
 // ---------------- ui helpers ----------------
 function toast(msg, err) {
@@ -494,7 +494,7 @@ if (MAIN) Promise.all(cfg.tokens.map((t) => pub.readContract({ ...V, functionNam
 const recheckAlerts = () => checkAlerts().then((fixed) => { if (fixed && S.acct?.open) { delete $('#guard').dataset.k; guard(); } }).catch(() => {});
 recheckAlerts(); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && recheckAlerts());
 $('#btn-connect').addEventListener('click', (e) => busy(e.currentTarget, useInjected).catch(() => {}));
-$('#btn-local').addEventListener('click', (e) => busy(e.currentTarget, useLocal).catch(() => {}));
+$('#btn-local')?.addEventListener('click', (e) => busy(e.currentTarget, useLocal).catch(() => {}));
 setStep('s-wallet', 'now');
 if (LOCAL && localStorage.getItem('pql.localdev')) useLocal().catch(() => {});
 else if (window.ethereum) window.ethereum.request({ method: 'eth_accounts' }).then(([a]) => a && useInjected()).catch(() => {}); // a wallet that already trusts this site comes back by itself
