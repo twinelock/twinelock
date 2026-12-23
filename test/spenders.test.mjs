@@ -34,3 +34,10 @@ test('one flooded token in one block costs that token, not the others beside it'
   assert.equal(db.prepare('SELECT n FROM spender WHERE a=?').get(good)?.n, 1); assert.ok(said.some((x) => x.includes('block 4000') && x.includes(T[0])));
 });
 test('no label is earned by being allowed often', async () => { const { DatabaseSync } = await import('node:sqlite'), s = createSpenders({ db: new DatabaseSync(':memory:'), tokens: async () => [], names: null, tail: 0 }); assert.ok(s().every((x) => !('often' in x))); assert.equal(s().find((x) => /^0x204faca1/i.test(x.address)).name, 'Uniswap Universal Router'); });
+test('a flood on every block ends: bounded requests, and the place in the chain moves on', async () => {
+  const { DatabaseSync } = await import('node:sqlite'), { createServer } = await import('node:http'), said = []; let asked = 0;
+  const srv = createServer((q, r) => { let b = ''; q.on('data', (d) => (b += d)).on('end', () => { const { method } = JSON.parse(b); if (method === 'eth_blockNumber') return r.end('{"result":"0x1000"}'); asked++; r.end('{"error":{"message":"logs matched by query exceeds limit of 10000"}}'); }); });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); const db = new DatabaseSync(':memory:');
+  await createSpenders({ db, tokens: async () => ['0x' + '1'.padStart(40, '0')], rpc: `http://127.0.0.1:${srv.address().port}`, names: null, tail: 0, log: (...x) => said.push(x.join(' ')) }).follow(); srv.close();
+  assert.ok(asked <= 48 * 2, String(asked)); assert.ok(db.prepare("SELECT v FROM smeta WHERE k='next'").get().v > 4000); assert.ok(said.some((x) => /skipped/.test(x)));
+});

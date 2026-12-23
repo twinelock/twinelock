@@ -22,9 +22,10 @@ const knew = (was, o) => { const q = was.asked, t = cut(o.token), s = cut(o.spen
 /** what changed since this device last checked, in a few words; null when nothing was saved */
 export async function recheck(sources) {
   const was = saved(); if (!was) return null;
-  const now = await run(was.address, sources); if (now.missing || now.mute.length) return { address: was.address, at: was.at, partial: true, fresh: 0 };
+  const now = await run(was.address, sources), handed = now.delegate && !now.delegate.name && now.delegate.address !== was.delegate ? now.delegate.address : null; // the worst news is told also when other answers are missing
+  if (now.missing || now.mute.length) return { address: was.address, at: was.at, partial: true, fresh: 0, handed };
   const more = now.open.filter((o) => !was.open.includes(idOf(o))), fresh = more.filter((o) => knew(was, o)).length;
-  return { address: was.address, at: was.at, fresh, wider: more.length - fresh, open: now.open.length, total: now.total, handed: now.delegate && !now.delegate.name && now.delegate.address !== was.delegate ? now.delegate.address : null };
+  return { address: was.address, at: was.at, fresh, wider: more.length - fresh, open: now.open.length, total: now.total, handed };
 }
 async function close(btn, owner, o, li) {
   const lbl = btn.querySelector('.lbl'), say = (t) => (lbl.textContent = t); btn.disabled = true;

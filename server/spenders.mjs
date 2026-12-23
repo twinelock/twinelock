@@ -23,6 +23,7 @@ export function tally(logs, on) {
   for (const m of n.values()) for (const [s, who] of [...m].sort((x, y) => y[1].size - x[1].size).slice(0, 60)) score.set(s, (score.get(s) ?? 0) + Math.min(25, who.size));
   return score;
 }
+const BUDGET = 48; // requests for one window
 export const TOPICS = [[APPROVAL, ...P2]];
 export function createSpenders({ db, log = console.error, tokens, rpc: url = RPC, names = 'https://sourcify.dev/server/v2/contract/4663/', max = 40, tail = 60_000, fill = 120_000 }) {
   db.exec('CREATE TABLE IF NOT EXISTS spender(a TEXT PRIMARY KEY, n INTEGER, at INTEGER, name TEXT); CREATE TABLE IF NOT EXISTS smeta(k TEXT PRIMARY KEY, v INTEGER);');
@@ -32,13 +33,14 @@ export function createSpenders({ db, log = console.error, tokens, rpc: url = RPC
   if (get('seed') !== SEED.length) { many(() => { q('UPDATE spender SET n=1').run(); for (const [a, n] of SEED) q('INSERT INTO spender VALUES(?,?,0,NULL) ON CONFLICT(a) DO UPDATE SET n=excluded.n').run(a, n); }); put('seed', SEED.length); }
   const rpc = async (method, params) => { const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(20_000) }); const j = await r.json(); if (j.error || !r.ok) throw new Error(j.error?.message?.slice(0, 120) ?? 'rpc ' + r.status); return j.result; };
   // a page with too many events is read in halves, so one busy minute cannot stop the list from growing
-  async function page(from, to, address) {
+  async function page(from, to, address, left = { n: BUDGET }) {
+    if (left.n-- <= 0) { if (!left.said) log('spenders', `blocks ${from} to ${to}: too many events, the rest of this window is skipped`); left.said = true; return []; } // flooding costs a flooder one window, never the list its progress
     try { return await rpc('eth_getLogs', [{ fromBlock: hx(from), toBlock: hx(to), address, topics: TOPICS }]); }
     catch (e) { if (!/exceeds limit of \d+/i.test(e.message)) throw e; if (to === from) { // one block too full: ask for fewer tokens, and if even one token floods it, say so instead of passing in silence
         if (address.length < 2) { log('spenders', `block ${from}: ${address[0]} has too many events, skipped`); return []; }
-        const h = address.length >> 1; return (await page(from, to, address.slice(0, h))).concat(await page(from, to, address.slice(h)));
+        const h = address.length >> 1; return (await page(from, to, address.slice(0, h), left)).concat(await page(from, to, address.slice(h), left));
       }
-      const m = (from + to) >> 1; return (await page(from, m, address)).concat(await page(m + 1, to, address)); }
+      const m = (from + to) >> 1; return (await page(from, m, address, left)).concat(await page(m + 1, to, address, left)); }
   }
   async function read(from, to) {
     // only tokens people really trade count: anyone can deploy a token that logs a million fake approvals
