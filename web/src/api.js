@@ -2,6 +2,11 @@
 export const PREVIEW = import.meta.env.VITE_PREVIEW === '1';
 export const HUB = (import.meta.env.VITE_HUB || '/api').replace(/\/$/, '');
 
+// a browser that blocks site storage still gets a working page, it only remembers nothing. Not in the vault app: a key that is not kept must fail loudly
+try { localStorage.length; } catch { if (!document.getElementById('setup')) { const m = new Map(); Object.defineProperty(window, 'localStorage', { value: { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, String(v)), removeItem: (k) => void m.delete(k) } }); } }
+// a tab that was open while we published a new version asks for files that are gone: load the page again, once
+addEventListener('vite:preloadError', () => { try { if (Date.now() - sessionStorage.getItem('pql.reload') < 60_000) return; sessionStorage.setItem('pql.reload', Date.now()); location.reload(); } catch {} });
+
 export async function api(path, { timeout = 8000, ...init } = {}) {
   const r = await fetch(HUB + path, { ...init, signal: AbortSignal.timeout(timeout) });
   if (!r.ok) {

@@ -55,7 +55,8 @@ export function mountBraid(canvas, { reduce, tight = false, flat = false, dark =
 
   let visible = true, raf = 0, beadT = -1;
   const narrow = () => canvas.clientWidth < 760;
-  function resize() {
+  let drawn = '';
+  function resize() { drawn = '';
     const w = canvas.clientWidth, h = canvas.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -117,7 +118,8 @@ export function mountBraid(canvas, { reduce, tight = false, flat = false, dark =
       bead.visible = true; bead.scale.setScalar(narrow() ? 1.3 : 1.08);
       bead.position.copy(base(u, t));
     }
-    renderer.render(scene, camera);
+    // with reduced motion a picture that does not change is not drawn again
+    const size = canvas.width + 'x' + canvas.height; if (moving && !(reduce && beadT > 0 && now > beadT + 2000 && built > 2) || size !== drawn) renderer.render(scene, camera); drawn = size;
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);

@@ -17,13 +17,20 @@ The guardian and the fee address were fixed when each vault was deployed. Both a
 - Tokens whose balances can shrink are not safe here: whoever leaves last is short. Their limit should stay at zero.
 - Lose the second key without a copy, with no recovery period set, and the balance is locked for good. Recovery is off unless the owner turns it on, and takes at least 30 days.
 - Someone who has the second key but not the wallet can keep cancelling a recovery.
+- Withdrawals and sends must come from the vault's own wallet. If that wallet is stolen, the thief still cannot take the balance, but by sweeping its gas money they can slow you down while you move out. Cancelling a recovery works from any wallet.
+- If recovery is on, a wallet thief can start one again and again. No balance is lost, but deposits and incoming sends to that vault stop until it is cancelled.
+- A signed action has no expiry date. If its transaction failed, it stays usable by the same wallet, for the same recipient and amount, until any other two-key action goes through.
 - One account can fill a token's deposit limit.
+- The contract cannot tell a sound second key from a badly made one; the app makes the key on your device and checks it. Registering a key made by something else is at your own risk, and affects only your own vault.
 - The ML-DSA-87 verifier was written by others. We tested it from the outside and did not review all of its code.
 - The second key is protected by a password in the browser. A compromised device or a tampered page can still trick its owner.
 
 ## The wallet check
 - It covers the tokens and contracts on our lists, not every one that exists. "No open permissions found" means among those.
-- When a node does not answer everything, it says so and gives no conclusion.
+- For the tokens a wallet holds it asks about the 800 contracts that wallets allow most often; for the rest, about the top 40.
+- It does not cover NFTs, or permissions you signed off-chain that nobody has used yet.
+- It shows when a wallet handed itself to a contract (EIP-7702), and never says "nothing open" if it does not know that contract.
+- When a node does not answer everything, or a token you may hold refuses to answer, it says so and gives no conclusion.
 - Some tokens give Permit2 permission to every address in their own code. Those cannot be closed, and are shown only to people who hold the token.
 
 ## Not tested yet

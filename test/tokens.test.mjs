@@ -17,9 +17,9 @@ const inc = ['a', 'b'].map((id, i) => ({ id, attributes: { address: A(20 + i), s
 test('volume counts both sides and a pool seen twice counts once', () => { const r = aggregate([{ data: [pool('p', 'a', 'b', 10)], included: inc }, { data: [pool('p', 'a', 'b', 10), pool('r', 'b', 'a', 5)], included: inc }]); assert.equal(r.pools, 2); assert.deepEqual(r.items.map((x) => x.volume24hUsd), [15, 15]); });
 test('later pages may fail, the first may not; callers share one fetch', async () => {
   let n = 0; const body = { data: [pool('p', 'a', 'b', 10)], included: inc };
-  const s = createSources({ get: async (u) => { n++; return /page=1&/.test(u) ? { ok: true, json: async () => body } : { ok: false, status: 429 }; } });
-  const [x, y] = await Promise.all([s(), s()]); assert.equal(x.items.length, 2); assert.equal(y, x); assert.equal(n, PAGES); await s(); assert.equal(n, PAGES);
-  const f = createSources({ get: async () => ({ ok: false, status: 500 }) }); assert.deepEqual([(await f()).items.length, (await f()).stale], [0, true]);
+  const s = createSources({ gap: 0, get: async (u) => { n++; return /page=1&/.test(u) ? { ok: true, json: async () => body } : { ok: false, status: 429 }; } });
+  const [x, y] = await Promise.all([s(), s()]); assert.equal(x.items.length, 2); assert.equal(y, x); assert.equal(n, 2 * PAGES - 1); await s(); assert.equal(n, 2 * PAGES - 1); // a refused page is asked twice
+  const f = createSources({ gap: 0, get: async () => ({ ok: false, status: 500 }) }); assert.deepEqual([(await f()).items.length, (await f()).stale], [0, true]);
 });
 test('the issuer suffix in a name proves nothing', () => {
   const fake = T(30, 'NVDA', 'NVIDIA • Robinhood Token'); assert.equal(fake.kind, 'token'); assert.equal(fake.image, null); assert.equal(of(fake), 'NVDA');
@@ -37,8 +37,8 @@ test('names that are object properties do not break the list', () => {
 
 test('a restart keeps the last good list when GeckoTerminal refuses', async () => {
   const kept = { items: [{ token: '0x1', symbol: 'A' }], pools: 1, at: Date.now() - 3.6e6 }, no = async () => ({ ok: false, status: 429 });
-  const s = await createSources({ get: no, store: { load: () => kept, save() {} } })(); assert.equal(s.items[0].symbol, 'A'); assert.equal(s.stale, true);
-  assert.equal((await createSources({ get: no, store: { load: () => ({ ...kept, at: Date.now() - 3 * 864e5 }), save() {} } })()).items.length, 0);
+  const s = await createSources({ gap: 0, get: no, store: { load: () => kept, save() {} } })(); assert.equal(s.items[0].symbol, 'A'); assert.equal(s.stale, true);
+  assert.equal((await createSources({ gap: 0, get: no, store: { load: () => ({ ...kept, at: Date.now() - 3 * 864e5 }), save() {} } })()).items.length, 0);
 });
 
 test('huge volume from a handful of buyers does not enter the list, and the real token keeps its warning', () => {
@@ -66,16 +66,16 @@ test('the full name of a stock token on another symbol is still a copy', () => {
 test('a half failed refresh keeps the tokens it could not see, and checked tokens are always covered', async () => {
   const far = [30, 31, 32].map((n) => ({ id: 't' + n, attributes: { address: A(n), symbol: 'S' + n, name: 'n' + n, image_url: null } }));
   let refuse = false; const get = async (u) => (/page=1&/.test(u) ? { ok: true, json: async () => ({ data: [pool('p', 'a', 'b', 10)], included: inc }) } : refuse ? { ok: false, status: 429 } : { ok: true, json: async () => ({ data: [pool('z', 't30', 't31', 4)], included: far }) });
-  const s = createSources({ get, ttl: 0, pause: 0 }); await s(); refuse = true; await s(); await new Promise((r) => setTimeout(r, 20)); const r = await s();
+  const s = createSources({ gap: 0, get, ttl: 0, pause: 0 }); await s(); refuse = true; await s(); await new Promise((r) => setTimeout(r, 400)); const r = await s();
   assert.equal(r.items.length, 4); assert.ok(r.extra.some((t) => t.symbol === 'NVDA' && t.priceUsd === null)); assert.ok(r.extra.length >= 20);
 });
 
 test('a copy is named even when the real token had no trades today', async () => {
   const fake = [{ id: 'f', attributes: { address: A(90), symbol: 'NVDA', name: 'NVIDIA', image_url: 'https://x/y.png' } }, { id: 'g', attributes: { address: A(91), symbol: 'ZED', name: 'zed', image_url: null } }];
-  const r = await createSources({ get: async () => ({ ok: true, json: async () => ({ data: [pool('q', 'f', 'g', 5)], included: fake }) }), ttl: 0, pause: 0 })(); const t = r.items.find((x) => x.symbol === 'NVDA'); assert.equal(t.lookalike.of, 'NVDA'); assert.equal(t.image, null);
+  const r = await createSources({ gap: 0, get: async () => ({ ok: true, json: async () => ({ data: [pool('q', 'f', 'g', 5)], included: fake }) }), ttl: 0, pause: 0 })(); const t = r.items.find((x) => x.symbol === 'NVDA'); assert.equal(t.lookalike.of, 'NVDA'); assert.equal(t.image, null);
 });
 
 test('a token that dropped off the list keeps its warning', async () => {
   const inc2 = [{ id: 'c', attributes: { address: A(80), symbol: 'ZZTOP', name: 'Zz Top • Robinhood Token', image_url: null } }, { id: 'd', attributes: { address: A(81), symbol: 'YY', name: 'yy', image_url: null } }]; let two = false;
-  const s = createSources({ get: async () => ({ ok: true, json: async () => ({ data: two ? [pool('p', 'a', 'b', 10)] : [pool('q', 'c', 'd', 5)], included: two ? inc : inc2 }) }), ttl: 0, pause: 0 }); const one = (await s()).items.find((t) => t.symbol === 'ZZTOP'); assert.ok(one.lookalike.claims); two = true; await s(); await new Promise((r) => setTimeout(r, 20)); const r = await s(); assert.ok(r.extra.find((t) => t.symbol === 'ZZTOP').lookalike.claims);
+  const s = createSources({ gap: 0, get: async () => ({ ok: true, json: async () => ({ data: two ? [pool('p', 'a', 'b', 10)] : [pool('q', 'c', 'd', 5)], included: two ? inc : inc2 }) }), ttl: 0, pause: 0 }); const one = (await s()).items.find((t) => t.symbol === 'ZZTOP'); assert.ok(one.lookalike.claims); two = true; await s(); await new Promise((r) => setTimeout(r, 400)); const r = await s(); assert.ok(r.extra.find((t) => t.symbol === 'ZZTOP').lookalike.claims);
 });

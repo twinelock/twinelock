@@ -70,6 +70,9 @@ mem.lastVisit = Date.now();
 localStorage.setItem(LS, JSON.stringify(mem));
 track(prevVisit ? 'return_visit' : 'visit');
 const sourcesP = api('/v1/sources').catch(() => ({ items: [] }));
+let listP = sourcesP; // a failed list is asked again with the next check
+const list = async () => { let s = await listP; if (!s.items.length) s = await (listP = api('/v1/sources').catch(() => ({ items: [] }))); return s; };
+let checkNo = 0;
 const watch = JSON.parse(localStorage.getItem('pql.watch') || '{}'); // token -> { sym, vol }, refreshed each visit
 const watchPrev = structuredClone(watch); // what this device saw last visit, kept for the comparison
 if (prevVisit) {
@@ -79,7 +82,7 @@ if (prevVisit) {
     const [mine, seen] = await Promise.all([localStorage.getItem('pql.check') ? import('./check.js').then((c) => c.recheck([...src.items, ...(src.extra ?? [])])).catch(() => null) : null, lastProof?.h ? api('/v1/proof/' + lastProof.h).catch(() => null) : null]);
     const parts = [];
     if (mine?.partial) parts.push(`${short(mine.address)} could not be fully re-checked just now`);
-    else if (mine) parts.push(`${short(mine.address)} has ${mine.fresh ? `${mine.fresh} new open permission${mine.fresh > 1 ? 's' : ''}` : `no new permissions, ${mine.open} still open`}`);
+    else if (mine) parts.push(`${short(mine.address)} has ${mine.fresh ? `${mine.fresh} new open permission${mine.fresh > 1 ? 's' : ''}` : `no new permissions, ${mine.open} still open`}${mine.wider ? `, ${mine.wider} of them on contracts we did not check before` : ''}`);
     for (const [tok, w] of Object.entries(watchPrev)) {
       const now = src.items.find((x) => x.token.toLowerCase() === tok);
       if (now && w.vol) { const d = ((now.volume24hUsd - w.vol) / w.vol) * 100; parts.push(`${w.sym} volume ${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}%`); }
@@ -95,10 +98,13 @@ if (prevVisit) {
 // ---------- check a wallet ----------
 $('#check-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const inp = $('#check-in'), help = $('#check-help'), b = e.currentTarget.querySelector('button'), l = b.querySelector('.lbl');
+  const inp = $('#check-in'), value = inp.value.trim(), help = $('#check-help'), b = e.currentTarget.querySelector('button'), l = b.querySelector('.lbl');
+  const mine = ++checkNo; $('#check-out').hidden = true; $('#check-out').replaceChildren(); // never one wallet's answer under another wallet's address
   help.dataset.said ??= help.textContent; help.className = 'help'; help.textContent = help.dataset.said; inp.removeAttribute('aria-invalid'); b.dataset.state = 'loading'; b.disabled = true; l.textContent = 'Reading the chain';
-  try { const [{ check }, src] = await Promise.all([import('./check.js'), sourcesP]); await check(inp.value.trim(), [...src.items, ...(src.extra ?? [])], $('#check-out')); }
-  catch (err) { help.className = 'help err'; inp.setAttribute('aria-invalid', 'true'); help.textContent = err.shortMessage ? 'Robinhood Chain did not answer in time. Try again in a moment.' : err.message; }
+  try { const [{ check }, src] = await Promise.all([import('./check.js'), list()]); if (mine !== checkNo) return; await check(value, [...src.items, ...(src.extra ?? [])], $('#check-out'), () => mine === checkNo); }
+  catch (err) { if (mine !== checkNo) return; help.className = 'help err'; if (err.input) inp.setAttribute('aria-invalid', 'true');
+    help.textContent = err.input || err.plain ? err.message : err.shortMessage ? 'Robinhood Chain did not answer in time. Try again in a moment.' : /slow down/.test(err.message) ? 'Too many checks in a short time. Wait a minute and try again.' : /module|import/i.test(err.message) ? 'This page is out of date. Reload it and try again.' : 'We could not reach our server for the list of tokens and apps. Check your connection and try again.'; }
+  if (mine !== checkNo) return;
   delete b.dataset.state; b.disabled = false; l.textContent = 'Check';
 });
 
@@ -315,7 +321,7 @@ if (!PREVIEW) Promise.all(['/v1/main/config', '/v1/config'].map((p) => api(p).ca
 const STEPS = [
   ['Put tokens in', 'Your wallet sends them to the vault contract. The full amount shows up in the same transaction, tied to your second key.', [['signs', 'your wallet'], ['fee', 'none'], ['wait', 'one transaction']], { e: ['dep'], n: ['you', 'led'] }],
   ['Both keys approve the same move', 'Token, amount and address become one fingerprint. Your second key signs it and your wallet sends it. The contract checks both. Change anything and it is refused.', [['signs', 'wallet and second key'], ['checked by', 'the contract'], ['one key alone', 'refused']], { e: ['you-led'], n: ['you', 'led'] }, true],
-  ['Take tokens out', 'They go straight to the address you signed. No waiting list, and we cannot pause it.', [['fee', '0.25%'], ['network gas', 'about $0.10 at today’s price'], ['wait', 'one transaction']], { e: ['you-led', 'led-out'], n: ['you', 'led', 'gw'] }],
+  ['Take tokens out', 'They go straight to the address you signed. No waiting list, and we cannot pause it.', [['fee', '0.25%'], ['network gas', 'your wallet shows it first'], ['wait', 'one transaction']], { e: ['you-led', 'led-out'], n: ['you', 'led', 'gw'] }],
   ['Lose the second key', 'If you allowed it, your wallet can name a new second key. It takes over after 30 days, and the old key can cancel it at any time before that.', [['needs', 'your choice at the start'], ['wait', '30 days'], ['a thief tries it', 'you cancel']], { e: ['dep'], n: ['you', 'led'] }],
 ];
 const textBox = $('#route-panel .route-text'), factBox = $('#route-panel .route-facts'), diagram = $('#route-diagram'), diagrams = [diagram, $('#route-diagram-v')];
@@ -342,7 +348,8 @@ const routeIO = new IntersectionObserver(([e]) => {
   if (e.isIntersecting && auto >= 0 && !reduceMotion) autoT = setInterval(() => showStep((cur + 1) % STEPS.length), 3600);
 }, { threshold: 0.5 });
 routeIO.observe($('#route'));
-const takeOver = () => { auto = -1; clearInterval(autoT); };
+const hold = $('#route-hold'), panel = $('#route-panel'), takeOver = () => { auto = -1; clearInterval(autoT); hold.hidden = true; panel.setAttribute('aria-live', 'polite'); }; // read aloud only once the visitor chooses
+if (reduceMotion) takeOver(); hold.addEventListener('click', () => { takeOver(); tabs[cur].focus(); });
 tabs.forEach((t, i) => {
   t.addEventListener('click', () => { takeOver(); showStep(i); });
   t.addEventListener('keydown', (e) => {
@@ -394,3 +401,9 @@ ctaIO.observe($('.cta'));
 
 // how many of the two signatures are in
 { const n = $('#signed-n'), up = () => { const c = [keyBtn.w, keyBtn.q].filter((b) => b.getAttribute('aria-pressed') === 'true').length; n.textContent = `${c} of 2 keys signed`; n.hidden = c === 2; }; const mo = new MutationObserver(up); mo.observe(keyBtn.w, { attributeFilter: ['aria-pressed'] }); mo.observe(keyBtn.q, { attributeFilter: ['aria-pressed'] }); }
+
+// whether the mainnet vault takes deposits: read from the contract, never assumed
+{ const box = $('#main-open'); if (box) new IntersectionObserver(([e], io) => {
+  if (!e.isIntersecting) return; io.disconnect();
+  import('./check.js').then((c) => c.mainOpen()).then((open) => { box.textContent = open ? 'and it takes deposits now, up to a shared limit' : 'and it is closed for deposits right now'; }).catch(() => {});
+}, { rootMargin: '600px' }).observe(box); }

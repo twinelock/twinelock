@@ -9,6 +9,7 @@
 <meta property="og:description" content="Check what one stolen key could take from your Robinhood Chain wallet, then see how a second, post-quantum key stops it." />
 <meta property="og:type" content="website" />
 <link rel="canonical" href="https://twinelock.cloud/" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://twinelock.cloud/#org","name":"Twinelock","url":"https://twinelock.cloud/","logo":"https://twinelock.cloud/icon-512.png","sameAs":["https://github.com/twinelock/twinelock","https://www.npmjs.com/package/twinelock"]},{"@type":"WebSite","name":"Twinelock","url":"https://twinelock.cloud/","publisher":{"@id":"https://twinelock.cloud/#org"}}]}</script>
 <meta property="og:url" content="https://twinelock.cloud/" />
 <meta property="og:image" content="https://twinelock.cloud/og.png?v=2" />
 <meta property="og:image:width" content="1200" />
@@ -88,12 +89,12 @@
         <form id="check-form" novalidate>
           <label for="check-in">Wallet address</label>
           <div class="check-row"><input type="text" id="check-in" placeholder="0x…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60" aria-describedby="check-help" /><button class="btn btn-primary" type="submit"><span class="lbl">Check</span></button></div>
-          <p class="help" id="check-help">Reading only: nothing to connect or sign. Your browser asks Robinhood Chain directly, or PublicNode if it does not answer, so we do not receive the address unless you turn on alerts.</p>
+          <p class="help" id="check-help" role="status">Reading only: nothing to connect or sign. Your browser asks Robinhood Chain directly, or PublicNode if it does not answer, so we do not receive the address unless you turn on alerts.</p>
         </form>
         <div class="ck-ex" id="check-ex">
           <p class="small">Then turn on alerts. One looks like this:</p>
           <div class="ck-note"><img src="/icon-192.png" alt="" width="40" height="40" loading="lazy" /><div><b>USDG left your wallet</b><span>If this was not you, move the rest and close open permissions.</span></div></div>
-          <p class="small">It arrives within about two minutes. No email, no account.</p>
+          <p class="small">Usually within about two minutes. No email, no account.</p>
         </div>
         <div class="ck-out" id="check-out" aria-live="polite" hidden></div>
       </div>
@@ -126,6 +127,7 @@
     <div class="wrap">
       <h2 id="h-route">How the second key works.</h2>
       <p class="lede">One contract on Robinhood Chain holds the tokens and checks both signatures itself. No bridge, and nobody in between. Tap a step.</p>
+      <button class="link linkbtn route-hold" type="button" id="route-hold">Stop the slideshow</button>
       <div class="route-track">
         <svg class="route-line" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
           <defs><linearGradient id="molten" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6c39b"/><stop offset=".45" stop-color="#c8692f"/><stop offset="1" stop-color="#6e2f10"/></linearGradient></defs>
@@ -139,7 +141,7 @@
           <button role="tab" aria-selected="false" aria-controls="route-panel" data-step="3"><span>Lose a key</span></button>
         </div>
       </div>
-      <div class="route-panel" id="route-panel" role="tabpanel" aria-live="polite">
+      <div class="route-panel" id="route-panel" role="tabpanel">
         <div class="route-text"></div>
         <div class="route-scroll"><div class="route-viz"><canvas id="route-gl" aria-hidden="true"></canvas><svg class="route-diagram" id="route-diagram" viewBox="-6 40 532 180" role="img" aria-label="Route diagram">
           <defs><linearGradient id="rail" x1="0" x2="1"><stop offset="0" stop-color="#f6c39b"/><stop offset=".5" stop-color="#d0743a"/><stop offset="1" stop-color="#8a3c12"/></linearGradient><radialGradient id="cu" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff0e2"/><stop offset=".4" stop-color="#eb9a62"/><stop offset="1" stop-color="#a8521f"/></radialGradient><radialGradient id="chrome" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#d7d2e6"/><stop offset="1" stop-color="#6f6b7a"/></radialGradient></defs>
@@ -161,17 +163,18 @@
     <div class="wrap proof-grid">
       <div>
         <h2 id="h-proof">What works today, and what doesn’t yet.</h2>
-        <p class="lede"><!--live-->You can open a vault on Robinhood Chain testnet, deposit test tokens, send and withdraw them. <!--nomain-->Real tokens are not accepted anywhere yet.<!--/nomain--><!--main There is also a mainnet vault for real tokens. It is unaudited, and it was deployed with deposits locked; its page shows whether they are open. <a class="link" href="./mainnet.html">Open the mainnet vault</a>. /main--><!--/live--><!--preview The wallet check and the two-key demo work now. The vault has passed our tests on a copy of Robinhood Chain testnet and is not open to the public yet, so this site cannot take a deposit. /preview--></p>
+        <p class="lede"><!--live-->You can open a vault on Robinhood Chain testnet, deposit test tokens, send and withdraw them. <!--nomain-->Real tokens are not accepted anywhere yet.<!--/nomain--><!--main There is also a mainnet vault for real tokens. It is unaudited, <b id="main-open">and deposits are closed until its page says otherwise</b>. <a class="link" href="./mainnet.html">Open the mainnet vault</a>. /main--><!--/live--><!--preview The wallet check and the two-key demo work now. The vault has passed our tests on a copy of Robinhood Chain testnet and is not open to the public yet, so this site cannot take a deposit. /preview--></p>
         <p class="honest" id="honest"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>Not audited. The contract and the signature checker inside it passed our own tests, not an outside audit.<!--nomain--> That comes before any real token.<!--/nomain--><!--main  Do not put in more than you can lose. /main--></span></p>
         <p class="honest"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>A second key does not help against the token itself. If an issuer can freeze or burn its token, it can do so in the vault too. Stock tokens work this way.</span></p>
       </div>
       <div>
         <dl class="facts">
           <div><dt>Moves tokens</dt><dd>Your wallet and your second key together. If you allow it, your wallet alone can replace a lost second key, after 30 days in which the old key can cancel</dd></div>
-          <div><dt>We can</dt><dd>Limit or close new deposits</dd></div>
+          <div><dt>We can</dt><dd>Limit or close new deposits. One wallet does this, not a group, and the fee goes to the same wallet</dd></div>
           <div><dt>We cannot</dt><dd>Move, freeze or delay what is inside, or change the contract</dd></div>
           <div><dt>Second key</dt><dd>ML-DSA-87, NIST FIPS 204, the strongest of its three levels</dd></div>
           <div><dt>Tests</dt><dd>27 on the vault contract, 6 end to end with real keys on a testnet fork, 21 signatures, valid and broken. <a class="link" href="https://github.com/twinelock/twinelock#run-it-locally" target="_blank" rel="noopener">Run them yourself</a></dd></div>
+          <div><dt>Track record</dt><dd>None yet. First published on 24 December 2026, with hardly any users so far</dd></div>
           <div><dt>Source code</dt><dd><a class="link" href="https://github.com/twinelock/twinelock" target="_blank" rel="noopener">GitHub</a>, open under MIT. The wallet check is also <a class="link" href="https://www.npmjs.com/package/twinelock" target="_blank" rel="noopener">on npm</a></dd></div>
           <div><dt>Contract</dt><dd id="f-addr"><!--live-->—<!--/live--><!--preview Not deployed yet /preview--></dd></div>
         </dl>
@@ -204,7 +207,7 @@
         <details><summary>What if my wallet is stolen?</summary><p>The thief cannot move what is in the vault. If you allowed replacement, they could ask for a new second key, and you have 30 days to cancel with yours. The vault shows a warning, and alerts, if you turn them on, usually reach you within minutes.</p></details>
         <details><summary>Does this make my wallet quantum-safe?</summary><p>No. Your wallet still uses the same signature as every other wallet. Only what is in the vault needs the post-quantum key as well.</p></details>
         <details><summary>Where is my second key kept?</summary><p>It is made in your browser, encrypted with your password and saved there and as a file you download. It is never sent to us, and we cannot recover it.</p></details>
-        <details><summary>What do you know about me?</summary><p>No account and no email. The wallet check runs in your browser and the address goes to Robinhood Chain, or to PublicNode, a second public node, when the first does not answer. Not to us. We count page events without IP or wallet addresses. If you turn on wallet alerts, our server keeps that address and your browser’s notification address until you turn them off, or until nobody has opened this site in that browser for 180 days. We remind you before that. Fonts come from Google and token pictures from CoinGecko, so those two see your IP address when the page loads.<!--live--> Vault alerts work the same way. The vault app also asks our server for your activity list by address; we do not store who asked.<!--/live--></p></details>
+        <details><summary>What do you know about me?</summary><p>No account and no email. The wallet check runs in your browser and the address goes to Robinhood Chain, or to PublicNode, a second public node, when the first does not answer. Not to us. We count page events without IP or wallet addresses. If you turn on wallet alerts, our server keeps that address and your browser’s notification address until you turn them off, or until nobody has opened this site in that browser for 180 days. We remind you before that. Fonts come from Google and token pictures from CoinGecko, so those two see your IP address when the page loads.<!--live--> Vault alerts stay on until you turn them off. The vault app also asks our server for your activity list by address; we do not store who asked.<!--/live--></p></details>
       </div>
     </div>
   </section>

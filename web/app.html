@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<title>Twinelock · two keys for Robinhood Chain tokens</title>
+<title><!--test-->Test vault · Twinelock<!--/test--><!--real Mainnet vault · Twinelock /real--></title>
+<!--test--><link rel="canonical" href="https://twinelock.cloud/app.html" /><!--/test--><!--real <link rel="canonical" href="https://twinelock.cloud/mainnet.html" /> /real-->
+<meta property="og:title" content="A vault that opens with two keys" />
+<meta property="og:description" content="Tokens move only with your wallet plus a post-quantum key kept in your browser. Unaudited." />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="https://twinelock.cloud/og.png?v=2" />
+<meta name="twitter:card" content="summary_large_image" />
 <meta name="description" content="Your two-key vault on Robinhood Chain<!--test--> testnet<!--/test-->: tokens move only with your wallet plus your ML-DSA-87 key." />
 <meta name="theme-color" content="#f3f2ef" />
 <link rel="icon" href="./favicon.svg?v=3" type="image/svg+xml" />
@@ -70,6 +76,7 @@
   <section class="sheet" id="sheet" aria-labelledby="h-sheet" hidden>
     <div class="sheet-head"><h1 id="h-sheet">Your <!--test-->test<!--/test--><!--real mainnet /real--> vault</h1></div>
     <div class="alarm" id="alarm" role="alert" hidden></div>
+    <p class="closed" id="stale" role="status" hidden></p>
     <div class="since-line" id="since-line" hidden></div>
     <div class="quick" role="group" aria-label="Jump to an action"><button type="button" data-tab="0" aria-expanded="false" aria-controls="panel">Deposit</button><button type="button" data-tab="1" aria-expanded="false" aria-controls="panel">Send</button><button type="button" data-tab="2" aria-expanded="false" aria-controls="panel">Withdraw</button><button type="button" data-tab="3" aria-expanded="false" aria-controls="panel">Keys</button></div>
     <table class="bal bal2">

@@ -39,7 +39,7 @@ export function aggregate(pages, max = 60) {
   return { items, copies, pools: seen.size, skipped };
 }
 
-export function createSources({ onError = () => {}, ttl = 300_000, pause = 30_000, get = fetch, store } = {}) {
+export function createSources({ onError = () => {}, ttl = 300_000, pause = 30_000, gap = 500, get = fetch, store } = {}) {
   const s = { at: 0, tried: 0, items: [], pools: 0, skipped: 0, known: {}, stale: false, busy: null };
   // tokens the wallet check and the alerts cover on top of today's list: the checked ones, then those that were on the list in the last two weeks
   const extra = () => { const on = new Set(s.items.map((t) => t.token.toLowerCase())), was = Object.entries(s.known).filter(([k, t]) => !on.has(k) && !SEEDED.some((x) => x.token.toLowerCase() === k) && t.seen > Date.now() - 14 * DAY).sort((a, b) => b[1].seen - a[1].seen); return [...SEEDED.filter((t) => !on.has(t.token.toLowerCase())).map((t) => ({ ...t, priceUsd: price(t.token) })), ...judge(was.map(([, t]) => ({ ...t, priceUsd: price(t.token) })), s.items)].slice(0, MAX_EXTRA); };
@@ -48,10 +48,15 @@ export function createSources({ onError = () => {}, ttl = 300_000, pause = 30_00
   // a restart starts from the last good list (up to two days old, marked stale), so a refused request does not empty the site
   try { const o = store?.load(); if (o?.items?.length && Date.now() - o.at < 2 * 864e5) Object.assign(s, { items: o.items, pools: o.pools, skipped: o.skipped ?? 0, known: o.known ?? {}, at: Math.min(o.at, Date.now() - ttl), stale: true }); } catch (e) { onError(e); }
   s.extra = extra();
-  const page = async (n) => {
+  const kept = new Map(), HOUR = 3.6e6; // page -> its last good answer
+  const load = async (n) => {
     const r = await get(URL_(n), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(7000) });
     if (!r.ok) throw new Error('gecko ' + r.status);
     return r.json();
+  };
+  // one at a time, asked twice, and otherwise the same page from up to an hour ago: half of the pools must never pass for all of them
+  const page = async (n) => {
+    for (let go = 0; ; go++) try { const j = await load(n); kept.set(n, { j, at: Date.now() }); return j; } catch (e) { if (go) { const k = kept.get(n); if (k && k.at > Date.now() - HOUR) return k.j; throw e; } await new Promise((ok) => setTimeout(ok, gap * 6)); }
   };
   return async function sources() {
     if (s.busy) return s.items.length ? s : s.busy; // refresh behind the answer we already have
@@ -60,11 +65,11 @@ export function createSources({ onError = () => {}, ttl = 300_000, pause = 30_00
     s.busy = (async () => {
       try {
         let whole = true; const pages = [await page(1)]; // the first page must load; a missing later one only shortens the list
-        for (const r of await Promise.allSettled(Array.from({ length: PAGES - 1 }, (_, i) => page(i + 2)))) if (r.status === 'fulfilled') pages.push(r.value); else { whole = false; onError(r.reason); }
+        for (let n = 2; n <= PAGES; n++) { await new Promise((ok) => setTimeout(ok, gap)); try { pages.push(await page(n)); } catch (e) { whole = false; onError(e); } }
         const { items, copies, pools, skipped } = aggregate(pages);
         if (!items.length) throw new Error('gecko empty');
         // a refused page must not make tokens vanish: what it would have said is taken from the last list
-        if (!whole) { const on = new Set(items.map((t) => t.token)); items.push(...s.items.filter((t) => !on.has(t.token))); items.sort((a, b) => b.volume24hUsd - a.volume24hUsd).splice(60); judge(items, copies); }
+        if (!whole) { const on = new Set(items.map((t) => t.token)), was = new Map(s.items.map((t) => [t.token, t.volume24hUsd])); for (const t of items) t.volume24hUsd = Math.max(t.volume24hUsd, was.get(t.token) ?? 0); items.push(...s.items.filter((t) => !on.has(t.token))); items.sort((a, b) => b.volume24hUsd - a.volume24hUsd).splice(60); judge(items, copies); }
         Object.assign(s, { items, pools, skipped, at: Date.now(), stale: false }); learn();
         try { store?.save({ items, pools, skipped, known: s.known, at: s.at }); } catch (e) { onError(e); }
       } catch (e) { s.stale = true; onError(e); }

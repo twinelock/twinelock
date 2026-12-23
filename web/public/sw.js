@@ -2,11 +2,11 @@
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch {}
-  const sym = String(d.sym || 'A token').slice(0, 16), at = /^0x[0-9a-f]{4}…[0-9a-f]{4}$/i.test(d.at) ? ` Token ${d.at}.` : '', more = d.more ? ' This keeps happening today, so you now get one summary an hour.' : '', T = {
+  const sym = String(d.sym || 'A token').slice(0, 16), at = /^0x[0-9a-f]{4}…[0-9a-f]{4}$/i.test(d.at) ? ` Token ${d.at}.` : '', who = /^0x[0-9a-f]{4}…[0-9a-f]{4}$/i.test(d.who) ? d.who : '', from = who ? ` Wallet ${who}.` : '', more = d.more ? ' This keeps happening today, so you now get one summary an hour.' : '', T = {
     watching: ['Watching this wallet', 'You will hear about new permissions and tokens leaving.'],
-    lots: ['Too much is happening in your wallet', 'More than we can list one by one. If this is not you, act now.'],
-    permit: [`New permission on ${sym}`, 'A contract may now take it from your wallet. If this was not you, close it.' + at + more],
-    left: [`${sym} left your wallet`, 'If this was not you, move the rest and close open permissions.' + at + more],
+    lots: ['Too much is happening in your wallet', 'More than we can list one by one. If this is not you, act now.' + from],
+    permit: [`New permission on ${sym}`, 'A contract may now take it from your wallet. If this was not you, close it.' + from + at + more],
+    left: [`${sym} left your wallet`, 'If this was not you, move the rest and close open permissions.' + from + at + more],
     on: ['Alerts are on', 'This is what one looks like. The next one means something changed in your vault.'],
     delay: ['The lost-key rule changed', 'Both keys signed it.'], cancel: ['Key replacement cancelled', 'Your current second key stays in charge.'],
     renew: [`Keep your wallet alerts? ${d.left === 7 ? 7 : 30} days left`, 'You have not opened Twinelock for months. Open it once and they stay on.'],
@@ -18,7 +18,7 @@ self.addEventListener('push', (e) => {
     received: ['Tokens arrived in your vault', 'Another account sent you tokens.'], deposit: ['Deposit received', 'Tokens were added to your vault.'],
   };
   const [head, body] = T[d.kind] ?? ['Something changed in your vault', 'Open Twinelock to see it.'], net = { main: 'Mainnet', test: 'Testnet' }[d.net], title = net ? `${net}: ${head}` : head;
-  e.waitUntil(self.registration.showNotification(title, { body, icon: '/icon-192.png', badge: '/badge-96.png', tag: d.kind === 'left' || d.kind === 'permit' ? d.kind + d.at : (net ?? '') + (d.kind || 'vault'), renotify: true, requireInteraction: d.kind === 'recovery' || d.kind === 'key', data: { url: d.url || '/' } }));
+  e.waitUntil(self.registration.showNotification(title, { body, icon: '/icon-192.png', badge: '/badge-96.png', tag: d.kind === 'left' || d.kind === 'permit' ? d.kind + d.at + who : (net ?? '') + (d.kind || 'vault') + who, renotify: true, requireInteraction: d.kind === 'recovery' || d.kind === 'key', data: { url: d.url || '/' } }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

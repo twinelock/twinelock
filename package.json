@@ -1,6 +1,6 @@
 {
   "name": "twinelock",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "See which contracts can still take tokens from a wallet on Robinhood Chain, and sign for the Twinelock two-key vault (ML-DSA-87). Unaudited.",
   "keywords": ["allowance", "approval", "revoke", "permit2", "wallet", "robinhood-chain", "ml-dsa", "post-quantum", "vault"],
   "homepage": "https://twinelock.cloud",
@@ -18,7 +18,7 @@
     "vault": "node scripts/vault-local.mjs",
     "build:site": "vite build web -c web/vite.testnet.config.mjs",
     "build:server": "vite build -c server/vite.server.config.mjs",
-    "test": "node --test test/exposure.test.mjs test/verdict.test.mjs test/tokens.test.mjs test/alerts.test.mjs test/sw.test.mjs",
+    "test": "node --test test/exposure.test.mjs test/spenders.test.mjs test/verdict.test.mjs test/tokens.test.mjs test/alerts.test.mjs test/sw.test.mjs",
     "test:contracts": "cd contracts && forge test",
     "test:vault": "node --test test/vault.test.mjs"
   },

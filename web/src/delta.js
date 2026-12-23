@@ -144,7 +144,8 @@ export function mountDelta(canvas, items, { reduce, onHover, onShield }) {
   }
 
   let pxPerUnit = 1;
-  function resize() {
+  let drawn = '';
+  function resize() { drawn = '';
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
@@ -206,7 +207,8 @@ export function mountDelta(canvas, items, { reduce, onHover, onShield }) {
       if (u < 1) B.b.position.copy(curves[B.i].curve.getPointAt(smooth(u) * 0.8)), (B.b.position.y += sway(B.i, B.b.position.x)); // in along the strand and behind the pearl
       else { group.remove(B.b); beads.splice(q, 1); motion.forEach((_, j) => pluck(j, freeA + 1.6, 0.16)); onShield?.(B.i); } // it lands, and every strand feels it
     }
-    renderer.render(scene, camera);
+    const now_ = reduce ? [canvas.width, canvas.height, hovered, external, beads.length, group.rotation.x.toFixed(3), group.rotation.y.toFixed(3)].join() : ''; // reduced motion: draw only what changed
+    if (!reduce || beads.length || now_ !== drawn || t < 1) renderer.render(scene, camera); drawn = now_;
     const shown = reduce ? 1 : Math.min(1, Math.max(0, (t - 0.5) / 0.5));
     layer.style.visibility = '';
     labels.forEach((l, i) => { place(l, spot.copy(labelAt[i]).setY(labelAt[i].y + sway(i, labelAt[i].x)), (rad[i] + motion[i].uAmp.value) * pxPerUnit + 4); l.style.opacity = shown; });

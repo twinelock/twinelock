@@ -290,7 +290,7 @@ details p { padding: 0 0 20px; color: var(--ink-2); max-width: 620px; }
 
 .result-line { align-items: flex-start !important; }
 .result-line .icon { margin-top: 3px; flex: none; }
-@media (max-width: 760px) { .since { flex-wrap: nowrap; padding: 10px 0; gap: 12px; font-size: 13px; } .since > span:not(.since-big) { display: none; } .since:not(:has(.since-big)) { display: none; } .since .since-big { font-size: 26px; } .since .since-act { background: none; color: var(--copper-ink); padding: 0; text-decoration: underline; text-underline-offset: 3px; margin-left: auto; } .hero-band { min-height: 104px; } }
+@media (max-width: 760px) { .since { flex-wrap: nowrap; padding: 10px 0; gap: 12px; font-size: 13px; } .since .since-big { font-size: 26px; } .since .since-act { background: none; color: var(--copper-ink); padding: 0; text-decoration: underline; text-underline-offset: 3px; margin-left: auto; } .hero-band { min-height: 104px; } }
 @media (min-width: 761px) { .hero { row-gap: 8px; } }
 /* phones: the vertical step rail is the route; the 3D diagram would shrink its labels below reading size */
 /* phones: the route diagram runs top to bottom, labels on the right */
@@ -628,3 +628,7 @@ details p { padding: 0 0 20px; color: var(--ink-2); max-width: 620px; }
 @media (max-width: 760px) and (max-height: 620px) { .hero { grid-template-rows: auto 136px auto; } .hero-band { min-height: 0; } .hero-copy { padding-top: 78px; gap: 12px; } }
 @media (max-width: 350px) { .top nav > .btn { display: none; } }
 .hero-demo { scroll-margin-top: 200vh; } /* a link to #demo opens the hero from its top, headline and braid included */
+
+.ck-for { margin: 0 0 12px; color: var(--ink-2); }
+.route-hold { color: var(--night-ink); margin: 12px 0 0; min-height: 44px; }
+.route-hold[hidden] { display: none; }

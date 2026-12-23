@@ -20,7 +20,7 @@ In code:
 import { checkWallet } from 'twinelock';
 
 const r = await checkWallet('0xYourAddress');
-r.verdict.level; // 'now' | 'sign' | 'copy' | 'later' | 'none' | 'unknown'
+r.verdict.level; // 'now' | 'sign' | 'copy' | 'later' | 'none' | 'partial' | 'unknown' | 'delegate'
 r.verdict.open;  // the open permissions, most urgent first
 ```
 | Level | Meaning |
@@ -30,6 +30,8 @@ r.verdict.open;  // the open permissions, most urgent first
 | `copy` | only tokens that look like copies of other tokens can be taken |
 | `later` | permissions are open, but there is nothing to take |
 | `none` | no open permissions among the contracts we cover |
+| `delegate` | the wallet handed itself to a contract we do not know (EIP-7702), which can move everything without any permission |
+| `partial` | a token this wallet may hold gave no usable answer, so there is no conclusion about it |
 | `unknown` | the network did not answer everything, so there is no conclusion |
 
 The address goes to a public Robinhood Chain node, not to us. The lists of tokens and contracts come from twinelock.cloud and do not cover everything that exists.

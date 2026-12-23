@@ -99,7 +99,7 @@ async function write(functionName, args, over = {}) {
 }
 async function setAddr(a) {
   a = getAddress(a);
-  if (S.addr !== a) { S.key = S.E = S.acct = null; S.held = []; S.seen.clear(); S.items = null; $('#sheet').hidden = $('#panel').hidden = true; $('#setup').hidden = false; } // never carry one wallet's key or balances over to another
+  if (S.addr !== a) { S.key = S.E = S.acct = null; S.held = []; S.seen.clear(); S.items = null; S.first = false; S.prevAt = null; S.readAt = 0; $('#since-line').hidden = $('#stale').hidden = true; $('#sheet').hidden = $('#panel').hidden = true; $('#setup').hidden = false; } // never carry one wallet's key or balances over to another
   S.addr = a;
   localStorage.setItem('pql.addr', a);
   $('#who').replaceChildren(el('span', { class: 'net', text: MAIN ? 'mainnet' : LOCAL ? 'local fork' : 'testnet' }), el('span', { class: 'addr', title: a, text: short(a) }));
@@ -227,10 +227,10 @@ async function refresh() {
   const who = S.addr;
   let acct, tokens, amounts, act;
   try { [acct, [tokens, amounts], act] = await Promise.all([readAccount(pub, cfg.vault, ABI.vault, who), pub.readContract({ ...V, functionName: 'holdings', args: [who] }), api(HUBNET + '/activity/' + who).catch(() => null)]); }
-  catch { if (S.acct?.open) $('#guard').dataset.stale = '1'; else toast('Robinhood Chain does not answer right now. Trying again.', true); return; }
+  catch { if (S.acct?.open) { $('#stale').textContent = `Robinhood Chain does not answer right now. These balances were read ${agoText(S.readAt)} ago; we keep trying.`; $('#stale').hidden = false; } else toast('Robinhood Chain does not answer right now. Trying again.', true); return; }
   if (who !== S.addr) return; // the wallet changed while this was loading
   const prev = new Map(S.held.map((h) => [h.token, h.raw]));
-  S.acct = acct;
+  S.acct = acct; S.readAt = Date.now(); $('#stale').hidden = true;
   if (!acct.open) { gateOpen(); return; }
   reconcile(acct);
   { const n = saved(NEXTKEY(who)); if (n && fileHash(n) === acct.pkHash) adoptNext(); } // a replacement that finished while this page was closed
@@ -284,7 +284,7 @@ function sinceLastVisit() {
     for (const t of all) { const d = (S.held.find((h) => h.token === t)?.raw ?? 0n) - BigInt(prev.bal[t] ?? 0), m = tokOf(t); if (d && m) parts.push(`${d > 0n ? '+' : '−'}${fmtAmt((d < 0n ? -d : d).toString(), m.decimals)} ${m.symbol}`); }
     line.textContent = `Since you were here ${agoText(prev.at)} ago: ${parts.join(', ') || 'nothing moved'}.`; line.hidden = false;
   }
-  addEventListener('pagehide', () => S.acct?.open && localStorage.setItem(NS + 'vseen.' + S.addr.toLowerCase(), JSON.stringify({ at: Date.now(), bal: Object.fromEntries(S.held.map((h) => [h.token, h.raw.toString()])) })));
+  if (!S.leaving) { S.leaving = true; addEventListener('pagehide', () => S.acct?.open && localStorage.setItem(NS + 'vseen.' + S.addr.toLowerCase(), JSON.stringify({ at: Date.now(), bal: Object.fromEntries(S.held.map((h) => [h.token, h.raw.toString()])) }))); }
 }
 const LABEL = { open: 'Vault opened', deposit: 'Deposited', withdraw: 'Withdrawn', key: 'Second key replaced', delay: 'Lost-key rule changed', recovery: 'Key replacement asked for', cancel: 'Key replacement cancelled' };
 const PQ = new Set(['open', 'transfer', 'withdraw', 'delay', 'cancel']);
@@ -488,7 +488,7 @@ $('#limits-form').addEventListener('submit', (e) => {
 });
 
 // nobody should pay gas to open a vault that takes nothing yet
-if (MAIN) Promise.all(cfg.tokens.map((t) => pub.readContract({ ...V, functionName: 'cap', args: [t.token] }))).then((caps) => { $('#setup-closed').textContent = caps.some((c) => c > 0n) ? 'Deposits are open, up to a limit that everyone shares. Put in only what you can lose.' : 'Deposits are closed right now. You can look around, but there is no reason to open a vault yet.'; }).catch(() => { $('#setup-closed').textContent = 'We could not read whether deposits are open. Reload before you open a vault.'; });
+if (MAIN) Promise.all(cfg.tokens.map((t) => pub.readContract({ ...V, functionName: 'cap', args: [t.token] }))).then((caps) => { const open = caps.some((c) => c > 0n); if (!open) { $('#btn-connect').classList.replace('btn-primary', 'btn-ghost'); $('#wallet-actions').prepend(el('a', { class: 'btn btn-primary', href: './app.html', text: 'Open a test vault instead' })); } $('#setup-closed').textContent = open ? 'Deposits are open, up to a limit that everyone shares. Put in only what you can lose.' : 'Deposits are closed right now. You can look around, but there is no reason to open a vault yet.'; }).catch(() => { $('#setup-closed').textContent = 'We could not read whether deposits are open. Reload before you open a vault.'; });
 
 // ---------------- start ----------------
 const recheckAlerts = () => checkAlerts().then((fixed) => { if (fixed && S.acct?.open) { delete $('#guard').dataset.k; guard(); } }).catch(() => {});

@@ -83,7 +83,7 @@ const server = http.createServer(async (req, res) => {
     const p = new URL(req.url, 'http://x').pathname, ip = net(req.headers['x-real-ip'] || req.socket.remoteAddress);
     if (!p.startsWith('/api/')) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, { error: 'method' });
-      const f = files.get(p); if (!f) { res.writeHead(404, { ...SEC, 'content-type': 'text/plain; charset=utf-8' }); return res.end('Not found'); }
+      const f = files.get(p); if (!f) { const page = files.get('/404.html'); res.writeHead(404, { ...SEC, 'content-type': page ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8' }); return res.end(req.method === 'HEAD' ? undefined : page ? page.raw : 'Not found'); }
       const h = { ...SEC, 'content-type': f.type, 'cache-control': f.cache, etag: f.etag, vary: 'accept-encoding' };
       if (req.headers['if-none-match'] === f.etag) { res.writeHead(304, h); return res.end(); }
       const gz = f.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || ''), out = gz ? f.gz : f.raw;
@@ -94,7 +94,7 @@ const server = http.createServer(async (req, res) => {
     const a = p.slice(4), day = new Date().toISOString().slice(0, 10);
     if (a === '/v1/health') return send(200, { ok: true, mode: vault ? vault.config.network : 'preview', sourcesAt, chainReadAt: vault?.totals().readAt, mainReadAt: main?.totals().readAt });
     if (a === '/v1/sources') { const s = await sources(); sourcesAt = s.at || null; return send(200, sourcesBody(s), s.items.length ? 'public, max-age=60' : 'no-store'); }
-    if (a === '/v1/spenders') return send(200, { items: spenders() }, 'public, max-age=300');
+    if (a === '/v1/spenders') return send(200, { items: spenders(), ...spenders.wide() }, 'public, max-age=300');
     if (!['GET', 'HEAD', 'POST'].includes(req.method)) return send(405, { error: 'method' });
     if (a === '/v1/config') return send(200, vault?.config ?? { network: null }, 'public, max-age=60');
     if (vault && a === '/v1/totals') return send(200, vault.totals(), 'public, max-age=5');

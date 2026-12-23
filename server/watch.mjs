@@ -52,11 +52,11 @@ export function createWatch({ db, push, tokens, rpc = 'https://rpc.mainnet.chain
     function tell(h, kind) {
       const k = [h.owner, h.token, kind].join(':'), more = count(k) > DAILY;
       if (more && count(k + now.slice(10, 13)) > 1) return false; // past the limit: one summary an hour, never silence
-      push.queue('w' + h.tx + k, 'w:' + h.owner, { kind, more, sym: String(h.sym).slice(0, 16), at: h.token.slice(0, 6) + '…' + h.token.slice(-4), url: '/#check' }, { urgency: 'high' });
+      push.queue('w' + h.tx + k, 'w:' + h.owner, { kind, more, sym: String(h.sym).slice(0, 16), at: h.token.slice(0, 6) + '…' + h.token.slice(-4), who: h.owner.slice(0, 6) + '…' + h.owner.slice(-4), url: '/#check' }, { urgency: 'high' });
       return true;
     }
   }
-  const tooMuch = (who) => push.queue('lots' + who + new Date().toISOString().slice(0, 13), 'w:' + who, { kind: 'lots', url: '/#check' }, { urgency: 'high' });
+  const tooMuch = (who) => push.queue('lots' + who + new Date().toISOString().slice(0, 13), 'w:' + who, { kind: 'lots', who: who.slice(0, 6) + '…' + who.slice(-4), url: '/#check' }, { urgency: 'high' });
   async function heavy(who, next, head, main, address, names) {
     if (head - next > 30_000) { tooMuch(who); next = head - 1000; q('UPDATE wheavy SET next=? WHERE who=?').run(next, who); } // more than it can catch up on: say so instead of falling further behind
     for (let i = 0, span = 499; i < 4 && next <= head; i++) {
