@@ -1,0 +1,28 @@
+{
+  "name": "twinelock",
+  "version": "0.1.0",
+  "description": "See which contracts can still take tokens from a wallet on Robinhood Chain, and sign for the Twinelock two-key vault (ML-DSA-87). Unaudited.",
+  "keywords": ["allowance", "approval", "revoke", "permit2", "wallet", "robinhood-chain", "ml-dsa", "post-quantum", "vault"],
+  "homepage": "https://twinelock.cloud",
+  "repository": { "type": "git", "url": "git+https://github.com/twinelock/twinelock.git" },
+  "bugs": { "url": "https://github.com/twinelock/twinelock/issues" },
+  "license": "MIT",
+  "author": "Twinelock",
+  "type": "module",
+  "bin": { "twinelock": "bin/twinelock.mjs" },
+  "exports": { ".": { "types": "./lib/index.d.ts", "default": "./lib/index.mjs" }, "./vault-abi.json": "./web/src/vault-abi.json", "./package.json": "./package.json" },
+  "types": "./lib/index.d.ts",
+  "files": ["bin", "lib", "web/src/vault-abi.json", "THIRD-PARTY.md"],
+  "publishConfig": { "access": "public" },
+  "scripts": {
+    "vault": "node scripts/vault-local.mjs",
+    "build:site": "vite build web -c web/vite.testnet.config.mjs",
+    "build:server": "vite build -c server/vite.server.config.mjs",
+    "test": "node --test test/exposure.test.mjs test/verdict.test.mjs test/tokens.test.mjs test/alerts.test.mjs test/sw.test.mjs",
+    "test:contracts": "cd contracts && forge test",
+    "test:vault": "node --test test/vault.test.mjs"
+  },
+  "dependencies": { "@noble/hashes": "2.5.1", "@noble/post-quantum": "0.8.0", "viem": "2.58.14" },
+  "devDependencies": { "axe-core": "4.14.1", "playwright": "1.66.0", "three": "0.188.0", "vite": "8.4.5", "web-push": "3.6.7" },
+  "engines": { "node": ">=22.5" }
+}

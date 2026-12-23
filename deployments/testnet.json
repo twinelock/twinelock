@@ -1,0 +1,13 @@
+{
+  "network": "testnet",
+  "chainId": 46630,
+  "rpc": "https://rpc.testnet.chain.robinhood.com",
+  "explorer": "https://explorer.testnet.chain.robinhood.com",
+  "vault": "0x623B2a3A37111A62E4850EabbcDE31C968Ff5830",
+  "vaultBlock": 168194202,
+  "verifier": "0xB817C474ca867a1eA61fe73287dd0E52b36dF1b4",
+  "testUsd": "0xa621a2B5b2d35e0d08c6B9B13ad018a084C3A5b5",
+  "guardian": "0x0Eb61145f0944Ae1e66abF9E0835b075Bd1cB366",
+  "foundation": "0x0Eb61145f0944Ae1e66abF9E0835b075Bd1cB366",
+  "deployedAt": "2026-12-23T10:36:31.143Z"
+}

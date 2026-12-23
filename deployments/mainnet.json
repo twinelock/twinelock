@@ -1,0 +1,12 @@
+{
+  "network": "mainnet",
+  "chainId": 4663,
+  "rpc": "https://rpc.mainnet.chain.robinhood.com",
+  "explorer": "https://robinhoodchain.blockscout.com",
+  "vault": "0xAdBdd810bE813A160234F457cc0a97E8816E9705",
+  "vaultBlock": 144874189,
+  "verifier": "0x3609449A6D7Fab671493e5e23660515f1Ecab884",
+  "guardian": "0xA08Ee0F69Db7f6D2C6428B27bb65685f6d4F142b",
+  "foundation": "0xA08Ee0F69Db7f6D2C6428B27bb65685f6d4F142b",
+  "deployedAt": "2026-12-23T12:34:55.134Z"
+}

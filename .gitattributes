@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+contracts/src/vendor/** linguist-vendored
+contracts/test/fixtures/** linguist-generated

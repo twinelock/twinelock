@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Twinelock · two keys for Robinhood Chain tokens</title>
+<meta name="description" content="Your two-key vault on Robinhood Chain<!--test--> testnet<!--/test-->: tokens move only with your wallet plus your ML-DSA-87 key." />
+<meta name="theme-color" content="#f3f2ef" />
+<link rel="icon" href="./favicon.svg?v=3" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/icon-180.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="./styles.css" />
+<link rel="stylesheet" href="./app.css" />
+<link rel="manifest" href="/manifest.json" />
+</head>
+<body class="app">
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="./"><svg class="logo" viewBox="5 8 90 88" aria-hidden="true"><mask id="tla" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><path fill="#fff" d="M0 0H100V100H0Z"/><path d="M38.5 59C38.5 72 61.5 75 61.5 88" fill="none" stroke="#000" stroke-width="21"/></mask><mask id="tlb" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><path fill="#fff" d="M0 0H100V100H0Z"/><path d="M13 16H24.5A14 14 0 0 1 38.5 30C38.5 43 61.5 46 61.5 59" fill="none" stroke="#000" stroke-width="21"/></mask><path mask="url(#tlb)" d="M87 16H75.5A14 14 0 0 0 61.5 30C61.5 43 38.5 46 38.5 59C38.5 72 61.5 75 61.5 88" fill="none" stroke-linecap="round" stroke="var(--copper)" stroke-width="15"/><path mask="url(#tla)" d="M13 16H24.5A14 14 0 0 1 38.5 30C38.5 43 61.5 46 61.5 59C61.5 72 38.5 75 38.5 88" fill="none" stroke-linecap="round" stroke="currentColor" stroke-width="15"/></svg><span>Twinelock</span></a>
+    <nav aria-label="Main"><a href="./#check">Check a wallet</a><a href="./#route">How it works</a><a href="./#proof">Proof</a><a href="./#faq">FAQ</a><div class="who" id="who"></div><details class="menu"><summary class="btn btn-ghost">Menu</summary><div><a href="./#check">Check a wallet</a><a href="./#route">How it works</a><a href="./#proof">Proof</a><a href="./#faq">FAQ</a></div></details></nav>
+  </div>
+</header>
+
+<main class="wrap app-grid">
+  <!-- setup: shown until wallet + key + open vault are done -->
+  <section class="setup" id="setup" aria-labelledby="h-setup">
+    <div class="setup-art" aria-hidden="true"><img src="./setup-braid.png" alt="" /><canvas id="setup-braid"></canvas></div>
+    <h1 id="h-setup">Open your <!--real mainnet /real--> vault</h1>
+    <p class="lede"><!--test-->Three steps on Robinhood Chain testnet, with test tokens that are worth nothing.<!--/test--><!--real Three steps on Robinhood Chain, with real tokens. The contract is <b>unaudited</b>: if it has a bug, what you put in can be lost for good. <a class="link" href="./app.html">Try the test vault first</a>. /real--> Your second key is made in this tab and never sent anywhere.</p>
+    <!--real <p class="closed" id="setup-closed" role="status">Checking whether deposits are open.</p> /real-->
+    <ol class="steps">
+      <li id="s-wallet" data-state="todo">
+        <div class="s-head"><span class="s-dot" aria-hidden="true"></span><h2>Connect a wallet</h2></div>
+        <p>The first key. <!--test-->You need a little free test ETH for gas: <a class="link" href="https://faucet.testnet.chain.robinhood.com" target="_blank" rel="noopener">get some here</a>.<!--/test--><!--real You need a little ETH on Robinhood Chain for gas. /real--></p>
+        <div class="s-act" id="wallet-actions">
+          <button class="btn btn-primary" id="btn-connect"><span class="lbl">Connect wallet</span></button>
+          <button class="btn btn-ghost" id="btn-local" hidden><span class="lbl">Use local test wallet</span></button>
+        </div>
+      </li>
+      <li id="s-key" data-state="todo">
+        <div class="s-head"><span class="s-dot copper" aria-hidden="true"></span><h2>Make your second key</h2></div>
+        <p>An ML-DSA-87 key, locked with a password. Saved in this browser and as a file you keep.</p>
+        <form class="s-act key-form" id="key-form" novalidate>
+          <label>Password <input type="password" id="pw" autocomplete="new-password" minlength="10" required aria-describedby="pw-help" disabled /></label>
+          <label>Repeat it <input type="password" id="pw2" autocomplete="new-password" required aria-describedby="pw-help" disabled /></label>
+          <label class="show"><input type="checkbox" id="pw-show" disabled /> Show password</label>
+          <p class="help" id="pw-help">At least 10 characters. We cannot recover it.</p>
+          <div class="row">
+            <button class="btn btn-primary" id="btn-key" type="submit" disabled><span class="lbl">Create key</span></button>
+            <label class="btn btn-ghost file">Import key file<input type="file" id="key-file" accept=".json,application/json" disabled /></label>
+          </div>
+        </form>
+      </li>
+      <li id="s-open" data-state="todo">
+        <div class="s-head"><span class="s-dot" aria-hidden="true"></span><h2>Open the vault</h2></div>
+        <p>Registers the second key to your wallet. The contract checks that you hold it.</p>
+        <fieldset class="s-act choice" id="rec-choice"><legend>If you ever lose the second key</legend>
+          <label><input type="radio" name="rec" value="30" checked /> <span><b>Let my wallet replace it after 30 days.</b> You can cancel with the old key at any time, so turn alerts on.</span></label>
+          <label><input type="radio" name="rec" value="0" /> <span><b>Never.</b> Strictest. Lose the key and the tokens stay locked for good.</span></label>
+        </fieldset>
+        <div class="s-act"><button class="btn btn-primary" id="btn-open" disabled><span class="lbl">Open vault</span></button></div>
+        <p class="sigline" id="open-line" aria-live="polite"></p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- vault sheet -->
+  <section class="sheet" id="sheet" aria-labelledby="h-sheet" hidden>
+    <div class="sheet-head"><h1 id="h-sheet">Your <!--test-->test<!--/test--><!--real mainnet /real--> vault</h1></div>
+    <div class="alarm" id="alarm" role="alert" hidden></div>
+    <div class="since-line" id="since-line" hidden></div>
+    <div class="quick" role="group" aria-label="Jump to an action"><button type="button" data-tab="0" aria-expanded="false" aria-controls="panel">Deposit</button><button type="button" data-tab="1" aria-expanded="false" aria-controls="panel">Send</button><button type="button" data-tab="2" aria-expanded="false" aria-controls="panel">Withdraw</button><button type="button" data-tab="3" aria-expanded="false" aria-controls="panel">Keys</button></div>
+    <table class="bal bal2">
+      <thead><tr><th scope="col">Token</th><th scope="col" class="num">In your vault</th></tr></thead>
+      <tbody id="bal-rows"></tbody>
+    </table>
+    <div class="guard" id="guard"></div>
+    <h2 class="sub">Activity</h2>
+    <ol class="feed" id="feed"></ol>
+    <button class="linkbtn feed-all" id="feed-all" type="button" hidden></button>
+  </section>
+
+  <!-- actions -->
+  <aside class="panel" id="panel" aria-label="Actions" hidden>
+    <div class="tabs" role="tablist" aria-label="Action">
+      <button role="tab" aria-selected="true" aria-controls="p-in" id="t-in">Deposit</button>
+      <button role="tab" aria-selected="false" aria-controls="p-send" id="t-send" tabindex="-1">Send</button>
+      <button role="tab" aria-selected="false" aria-controls="p-out" id="t-out" tabindex="-1">Withdraw</button>
+      <button role="tab" aria-selected="false" aria-controls="p-keys" id="t-keys" tabindex="-1">Keys</button>
+    </div>
+
+    <form class="pane" id="p-in" role="tabpanel" aria-labelledby="t-in" novalidate>
+      <p class="pane-lede">Free. The full amount arrives in the same transaction. Only your wallet signs.</p>
+      <label>Token <select id="in-token"></select></label>
+      <label>Amount <input type="text" inputmode="decimal" id="in-amt" autocomplete="off" placeholder="0.0" /></label>
+      <p class="help" id="in-bal">Wallet balance —</p>
+      <button class="linkbtn faucet" type="button" id="in-faucet" hidden><span class="lbl">Get 1,000 free test dollars</span></button>
+      <!--real <p class="help" id="in-room"></p><label class="show risk-ok"><input type="checkbox" id="in-risk" /> <span>This is real money in an unaudited contract. I could lose all of it.</span></label> /real-->
+      <button class="btn btn-primary" type="submit"><span class="lbl">Deposit</span></button>
+      <p class="risk"><!--test-->Testnet and unaudited. Never send real tokens to these contracts.<!--/test--> Tokens sent straight to the contract address, not deposited here, cannot be recovered.</p>
+      <p class="sigline" aria-live="polite"></p>
+    </form>
+
+    <form class="pane" id="p-send" role="tabpanel" aria-labelledby="t-send" hidden novalidate>
+      <p class="pane-lede">To another Twinelock vault. Free, and it needs both keys.</p>
+      <label>Token <select id="tx-token" class="held"></select></label>
+      <label>To (their wallet address) <input type="text" id="tx-to" autocomplete="off" spellcheck="false" placeholder="0x…" /></label>
+      <label>Amount <input type="text" inputmode="decimal" id="tx-amt" autocomplete="off" placeholder="0.0" /></label>
+      <p class="help" id="tx-bal"></p>
+      <button class="btn btn-primary" type="submit"><span class="lbl">Sign with both keys</span></button>
+      <p class="sigline" aria-live="polite"></p>
+    </form>
+
+    <form class="pane" id="p-out" role="tabpanel" aria-labelledby="t-out" hidden novalidate>
+      <p class="pane-lede">To any address on Robinhood Chain, right away. Needs both keys. Fee 0.25%.</p>
+      <label>Token <select id="out-token" class="held"></select></label>
+      <label>Amount <input type="text" inputmode="decimal" id="out-amt" autocomplete="off" placeholder="0.0" /></label>
+      <p class="help" id="out-bal"></p>
+      <label>Receive at <input type="text" id="out-to" autocomplete="off" spellcheck="false" /></label>
+      <button class="btn btn-primary" type="submit"><span class="lbl">Sign with both keys</span></button>
+      <p class="sigline" aria-live="polite"></p>
+    </form>
+
+    <div class="pane" id="p-keys" role="tabpanel" aria-labelledby="t-keys" hidden>
+      <p class="pane-lede" id="k-state"></p>
+      <div class="row"><button class="btn btn-ghost" id="k-backup" type="button">Download backup</button><label class="btn btn-ghost file" id="k-import-l" hidden>Import key file<input type="file" id="k-import" accept=".json,application/json" /></label></div>
+      <section class="k-sec"><h3>If you lose it</h3><p class="help" id="k-rec"></p><button class="btn btn-ghost" id="k-rec-btn" type="button"><span class="lbl"></span></button></section>
+      <section class="k-sec"><h3>Replace it</h3><p class="help" id="k-new-help">Makes a new second key and downloads its file. Needs your wallet, twice, and the current key.</p>
+        <label>Password for the new key <input type="password" id="k-pw" autocomplete="new-password" minlength="10" aria-describedby="k-new-help" /></label>
+        <label id="k-pw2-l">Repeat it <input type="password" id="k-pw2" autocomplete="new-password" aria-describedby="k-new-help" /></label>
+        <label class="show"><input type="checkbox" id="k-show" /> Show password</label>
+        <button class="btn btn-ghost" id="k-rotate" type="button"><span class="lbl">Replace with both keys</span></button>
+        <button class="linkbtn" id="k-lost" type="button" hidden><span class="lbl">I lost the current key</span></button></section>
+      <p class="sigline" aria-live="polite"></p>
+    </div>
+  </aside>
+
+  <!-- a stolen wallet is often drained of gas, so the second key can stop a replacement from any other wallet -->
+  <details class="rescue" id="rescue" hidden><summary>Wallet stolen? Stop a key replacement from here</summary>
+    <form class="pane" id="rescue-form" novalidate>
+      <p class="help">Connect any wallet that has a little ETH for gas. The current second key of the stolen wallet’s vault is enough to cancel.</p>
+      <label>Address of the stolen wallet <input type="text" id="rs-owner" autocomplete="off" spellcheck="false" placeholder="0x…" /></label>
+      <label>Its second key file <input type="file" id="rs-file" accept=".json,application/json" /></label>
+      <label>Password of that file <input type="password" id="rs-pw" autocomplete="off" /></label>
+      <button class="btn btn-primary" type="submit"><span class="lbl">Cancel the replacement</span></button>
+      <p class="sigline" aria-live="polite"></p>
+    </form>
+  </details>
+
+  <details class="rescue" id="limits" hidden><summary>Deposit limits (you are the guardian)</summary>
+    <form class="pane" id="limits-form" novalidate>
+      <p class="help">The limit counts everyone’s deposits together, and anyone can deposit up to it. Zero closes deposits. Withdrawals always work.</p>
+      <label>Token <select id="lm-token"></select></label>
+      <p class="help" id="lm-now"></p>
+      <label>New limit <input type="text" inputmode="decimal" id="lm-amt" autocomplete="off" placeholder="0" /></label>
+      <button class="btn btn-primary" type="submit"><span class="lbl">Set the limit</span></button>
+      <p class="sigline" aria-live="polite"></p>
+    </form>
+  </details>
+
+  <dialog class="unlock" id="backup" aria-labelledby="h-backup">
+    <form method="dialog" id="backup-form">
+      <h2 id="h-backup">Show us your backup</h2>
+      <p class="help">If this browser forgets the key, the file is the only copy. Pick the file you just saved, so we both know it is there. It stays on this device.</p>
+      <label>Key file <input type="file" id="bk-file" accept=".json,application/json" /></label>
+      <label>Or paste the copied text <input type="text" id="bk-text" autocomplete="off" spellcheck="false" /></label>
+      <p class="help" id="bk-err" role="alert"></p>
+      <div class="row"><button class="btn btn-ghost" id="bk-again" type="button">Download again</button><button class="btn btn-ghost" id="bk-copy" type="button">Copy as text</button><button class="btn btn-ghost" value="cancel" formnovalidate>Not now</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="unlock" id="unlock" aria-labelledby="h-unlock">
+    <form method="dialog" id="unlock-form">
+      <h2 id="h-unlock">Unlock your second key</h2>
+      <label>Password <input type="password" id="unlock-pw" autocomplete="current-password" /></label>
+      <p class="help" id="unlock-err" role="alert"></p>
+      <div class="row"><button class="btn btn-primary" value="ok"><span class="lbl">Unlock</span></button><button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button></div>
+    </form>
+  </dialog>
+</main>
+<footer class="foot app-foot"><div class="wrap"><p>Runs on Robinhood Chain<!--test--> testnet<!--/test-->. Not affiliated with Robinhood. Contracts are unaudited. We never ask for a seed phrase or private key.</p></div></footer>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>

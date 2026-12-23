@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Twinelock · two keys for your Robinhood Chain tokens</title>
+<meta name="description" content="See which contracts can still take tokens from your Robinhood Chain wallet, and try a vault that opens only with two keys. Preview: no real deposits." />
+<meta property="og:title" content="Twinelock · Two keys. One move." />
+<meta property="og:description" content="Check what one stolen key could take from your Robinhood Chain wallet, then see how a second, post-quantum key stops it." />
+<meta property="og:type" content="website" />
+<link rel="canonical" href="https://twinelock.cloud/" />
+<meta property="og:url" content="https://twinelock.cloud/" />
+<meta property="og:image" content="https://twinelock.cloud/og.png?v=2" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Two keys. One move. The Twinelock mark: a pearl strand and a copper strand crossing into a T." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#f3f2ef" />
+<link rel="icon" href="./favicon.svg?v=3" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/icon-180.png" />
+<link rel="manifest" href="/manifest.json" />
+<meta name="apple-mobile-web-app-title" content="Twinelock" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="./styles.css" />
+<link rel="stylesheet" href="./landing.css" />
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><svg class="logo" viewBox="5 8 90 88" aria-hidden="true"><mask id="tla" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><path fill="#fff" d="M0 0H100V100H0Z"/><path d="M38.5 59C38.5 72 61.5 75 61.5 88" fill="none" stroke="#000" stroke-width="21"/></mask><mask id="tlb" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><path fill="#fff" d="M0 0H100V100H0Z"/><path d="M13 16H24.5A14 14 0 0 1 38.5 30C38.5 43 61.5 46 61.5 59" fill="none" stroke="#000" stroke-width="21"/></mask><path mask="url(#tlb)" d="M87 16H75.5A14 14 0 0 0 61.5 30C61.5 43 38.5 46 38.5 59C38.5 72 61.5 75 61.5 88" fill="none" stroke-linecap="round" stroke="var(--copper)" stroke-width="15"/><path mask="url(#tla)" d="M13 16H24.5A14 14 0 0 1 38.5 30C38.5 43 61.5 46 61.5 59C61.5 72 38.5 75 38.5 88" fill="none" stroke-linecap="round" stroke="currentColor" stroke-width="15"/></svg><span data-brand>Twinelock</span></a>
+    <nav aria-label="Main">
+      <a href="#check">Check a wallet</a><a href="#route">How it works</a><a href="#proof">What is ready</a><a href="#faq">FAQ</a>
+      <!--live--><a class="btn btn-ghost" href="./app.html">Open test vault</a><!--/live--><!--preview <a class="btn btn-ghost" href="#demo">Try the demo</a> /preview-->
+      <details class="menu"><summary class="btn btn-ghost">Menu</summary><div><a href="#check">Check a wallet</a><a href="#route">How it works</a><a href="#proof">What is ready</a><a href="#faq">FAQ</a></div></details>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- 1 · HERO: two keys -->
+  <section class="hero" id="top" aria-labelledby="h-hero">
+    <div class="hero-poster" aria-hidden="true"></div>
+    <div class="hero-copy wrap">
+      <p class="since" id="since" hidden></p>
+      <h1 id="h-hero"><span class="ln"><span>Two keys.</span></span> <span class="ln"><span>One move.</span></span></h1>
+      <p class="lede"><strong>One stolen key can empty a wallet.</strong> Check what yours exposes on Robinhood Chain, get an alert when that changes, and try a vault that needs two.</p>
+    </div>
+    <div class="hero-band"><canvas class="hero-gl" id="braid" aria-hidden="true"></canvas></div>
+    <div class="hero-dock wrap">
+      <form class="hero-check" id="hero-check" novalidate>
+        <label for="hero-in">Check a wallet address</label>
+        <div class="check-row"><input type="text" id="hero-in" placeholder="0x…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60" aria-describedby="hero-help" /><button class="btn btn-primary" type="submit"><span class="lbl">Check</span></button></div>
+        <p class="help" id="hero-help" role="status">Reading only. Nothing to connect or sign.</p>
+        <p class="hero-alt"><button class="link linkbtn use-wallet" type="button" hidden>Use my wallet’s address</button><a class="link" href="#demo">Try the two-key demo</a></p>
+      </form>
+      <div class="hero-demo" id="demo" hidden>
+      <div class="proof" id="demo-line" aria-live="polite">
+        <span class="try">Try it: sign a demo transfer of 40 USDG with both keys. No wallet needed.</span>
+        <span id="proof-hash">action hash —</span>
+        <span class="signed-n" id="signed-n">0 of 2 keys signed</span>
+      </div>
+      <div class="keys" role="group" aria-label="Sign the demo transfer">
+        <button class="btn btn-ghost key" id="key-w" aria-pressed="false"><span class="sw sw-pearl" aria-hidden="true"></span><span class="lbl">Sign with wallet</span><span class="st mono" id="st-w"></span></button>
+        <button class="btn btn-ghost key key-pq" id="key-q" aria-pressed="false"><span class="sw sw-copper" aria-hidden="true"></span><span class="lbl">Sign with second key</span><span class="st mono" id="st-q"></span></button>
+      </div>
+      <div class="result" id="result" hidden>
+        <p class="result-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Both keys signed the demo transfer. Drop either one and the vault refuses it.<small id="res-sizes"></small></span></p>
+        <div class="result-cta" id="result-cta">
+          <!--live--><a class="btn btn-primary" href="./app.html" data-ev="aha_action">Open a test vault <svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <span class="result-links"><a class="link" id="proof-link" href="./verify.html">See the proof</a> · <button class="link linkbtn" id="share"><span class="lbl">Copy link</span></button></span><!--/live--><!--preview <a class="btn btn-primary" id="proof-link" href="./verify.html" data-ev="aha_action">See the proof <svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><span class="result-links"><button class="link linkbtn" id="share"><span class="lbl">Copy link</span></button></span> /preview-->
+        </div>
+      </div>
+      <p class="hero-risk"><!--live-->The test vault runs on testnet with worthless test tokens.<!--/live--><!--preview Preview: the signatures are real, the vault is not open yet. /preview--> <a class="link" href="#hero-check" id="to-check">Check a wallet instead</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · CHECK: useful before any deposit -->
+  <section class="check" id="check" aria-labelledby="h-check">
+    <div class="wrap check-grid">
+      <div class="check-copy">
+        <h2 id="h-check">What could one stolen key take?</h2>
+        <p class="lede">Paste a Robinhood Chain address. You see what a single signature controls, and which contracts can still take tokens without asking you again.</p>
+      </div>
+      <div>
+        <form id="check-form" novalidate>
+          <label for="check-in">Wallet address</label>
+          <div class="check-row"><input type="text" id="check-in" placeholder="0x…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60" aria-describedby="check-help" /><button class="btn btn-primary" type="submit"><span class="lbl">Check</span></button></div>
+          <p class="help" id="check-help">Reading only: nothing to connect or sign. Your browser asks Robinhood Chain directly, or PublicNode if it does not answer, so we do not receive the address unless you turn on alerts.</p>
+        </form>
+        <div class="ck-ex" id="check-ex">
+          <p class="small">Then turn on alerts. One looks like this:</p>
+          <div class="ck-note"><img src="/icon-192.png" alt="" width="40" height="40" loading="lazy" /><div><b>USDG left your wallet</b><span>If this was not you, move the rest and close open permissions.</span></div></div>
+          <p class="small">It arrives within about two minutes. No email, no account.</p>
+        </div>
+        <div class="ck-out" id="check-out" aria-live="polite" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · MARKETS: the delta -->
+  <section class="markets" id="markets" aria-labelledby="h-markets">
+    <div class="wrap markets-grid">
+      <div class="markets-copy">
+        <h2 id="h-markets">What moves on Robinhood&nbsp;Chain today.</h2>
+        <p class="lede">Each stream is a live token, as thick as its last 24 hours of trading. Star the ones you hold, and your next visit starts with what changed.</p>
+        <p class="stamp-line small" id="src-meta">Loading live markets…</p>
+      </div>
+      <div class="delta-stage"><canvas class="delta-gl" id="delta" aria-hidden="true"></canvas></div>
+      <div class="markets-table" role="region" aria-label="Robinhood Chain markets">
+        <div class="mkt-find"><label for="mkt-find">Find a token</label><input type="search" id="mkt-find" placeholder="Name or 0x address" autocomplete="off" spellcheck="false" maxlength="60" /><span class="small mute" id="mkt-said" aria-live="polite"></span></div>
+        <table>
+          <thead><tr><th scope="col">Token</th><th scope="col" class="num">24h volume</th><th scope="col"><span class="visually-hidden">Star</span></th></tr></thead>
+          <tbody id="mkt-rows">
+            <tr class="sk"><td colspan="3"><span></span></td></tr><tr class="sk"><td colspan="3"><span></span></td></tr><tr class="sk"><td colspan="3"><span></span></td></tr><tr class="sk"><td colspan="3"><span></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · ROUTE: dark, copper -->
+  <section class="dark route" id="route" aria-labelledby="h-route">
+    <div class="wrap">
+      <h2 id="h-route">How the second key works.</h2>
+      <p class="lede">One contract on Robinhood Chain holds the tokens and checks both signatures itself. No bridge, and nobody in between. Tap a step.</p>
+      <div class="route-track">
+        <svg class="route-line" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="molten" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6c39b"/><stop offset=".45" stop-color="#c8692f"/><stop offset="1" stop-color="#6e2f10"/></linearGradient></defs>
+          <rect x="0" y="4" width="1000" height="16" rx="8" fill="url(#molten)"/>
+          <rect class="flow" x="0" y="6" width="1000" height="3" rx="1.5"/>
+        </svg>
+        <div class="route-steps" role="tablist" aria-label="Route steps">
+          <button role="tab" aria-selected="true" aria-controls="route-panel" data-step="0"><span>Deposit</span></button>
+          <button role="tab" aria-selected="false" aria-controls="route-panel" data-step="1"><span>Sign twice</span></button>
+          <button role="tab" aria-selected="false" aria-controls="route-panel" data-step="2"><span>Withdraw</span></button>
+          <button role="tab" aria-selected="false" aria-controls="route-panel" data-step="3"><span>Lose a key</span></button>
+        </div>
+      </div>
+      <div class="route-panel" id="route-panel" role="tabpanel" aria-live="polite">
+        <div class="route-text"></div>
+        <div class="route-scroll"><div class="route-viz"><canvas id="route-gl" aria-hidden="true"></canvas><svg class="route-diagram" id="route-diagram" viewBox="-6 40 532 180" role="img" aria-label="Route diagram">
+          <defs><linearGradient id="rail" x1="0" x2="1"><stop offset="0" stop-color="#f6c39b"/><stop offset=".5" stop-color="#d0743a"/><stop offset="1" stop-color="#8a3c12"/></linearGradient><radialGradient id="cu" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff0e2"/><stop offset=".4" stop-color="#eb9a62"/><stop offset="1" stop-color="#a8521f"/></radialGradient><radialGradient id="chrome" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#d7d2e6"/><stop offset="1" stop-color="#6f6b7a"/></radialGradient></defs>
+          <g class="edge" data-e="dep"><path d="M52 118 C 92 74, 182 74, 236 112"/></g>
+          <g class="edge" data-e="you-led"><path d="M64 134 H 230"/></g>
+          <g class="edge" data-e="led-out"><path d="M290 130 H 446"/></g>
+          <text class="sub cable" x="147" y="160">out: both keys</text>
+          <g class="node" data-n="led"><circle cx="260" cy="130" r="32"/><ellipse class="collar" cx="260" cy="102" rx="11" ry="3.5"/><text x="260" y="78">Vault</text></g>
+          <g class="node" data-n="gw"><circle cx="466" cy="130" r="20"/><text x="466" y="78">Any address</text></g>
+          <g class="node" data-n="you"><circle cx="30" cy="130" r="13" class="copper"/><circle cx="54" cy="130" r="13" class="pearl"/><text x="41" y="78">2 keys</text></g>
+        </svg></div></div>
+        <dl class="route-facts"></dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · WHAT IS READY -->
+  <section class="proof-sec" id="proof" aria-labelledby="h-proof">
+    <div class="wrap proof-grid">
+      <div>
+        <h2 id="h-proof">What works today, and what doesn’t yet.</h2>
+        <p class="lede"><!--live-->You can open a vault on Robinhood Chain testnet, deposit test tokens, send and withdraw them. <!--nomain-->Real tokens are not accepted anywhere yet.<!--/nomain--><!--main There is also a mainnet vault for real tokens. It is unaudited, and it was deployed with deposits locked; its page shows whether they are open. <a class="link" href="./mainnet.html">Open the mainnet vault</a>. /main--><!--/live--><!--preview The wallet check and the two-key demo work now. The vault has passed our tests on a copy of Robinhood Chain testnet and is not open to the public yet, so this site cannot take a deposit. /preview--></p>
+        <p class="honest" id="honest"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>Not audited. The contract and the signature checker inside it passed our own tests, not an outside audit.<!--nomain--> That comes before any real token.<!--/nomain--><!--main  Do not put in more than you can lose. /main--></span></p>
+        <p class="honest"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>A second key does not help against the token itself. If an issuer can freeze or burn its token, it can do so in the vault too. Stock tokens work this way.</span></p>
+      </div>
+      <div>
+        <dl class="facts">
+          <div><dt>Moves tokens</dt><dd>Your wallet and your second key together. If you allow it, your wallet alone can replace a lost second key, after 30 days in which the old key can cancel</dd></div>
+          <div><dt>We can</dt><dd>Limit or close new deposits</dd></div>
+          <div><dt>We cannot</dt><dd>Move, freeze or delay what is inside, or change the contract</dd></div>
+          <div><dt>Second key</dt><dd>ML-DSA-87, NIST FIPS 204, the strongest of its three levels</dd></div>
+          <div><dt>Tests</dt><dd>27 on the vault contract, 7 end to end with real keys on a testnet fork, 21 signature vectors</dd></div>
+          <div><dt>Contract</dt><dd id="f-addr"><!--live-->—<!--/live--><!--preview Not deployed yet /preview--></dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · COST -->
+  <section class="fees" aria-labelledby="h-fees">
+    <div class="wrap fees-grid">
+      <div>
+        <h2 id="h-fees">Free to put in. 0.25% to take out.</h2>
+        <p class="lede">Holding and sending to another vault cost nothing. The rate is written into the contract, and nobody can raise it.</p>
+      </div>
+      <div class="calc">
+        <label>If you withdraw <span class="calc-row"><input type="number" id="calc-amt" min="0" step="any" value="1000" inputmode="decimal" /><span class="unit">USDG</span></span></label>
+        <div class="split" id="split" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · FAQ -->
+  <section class="faq" id="faq" aria-labelledby="h-faq">
+    <div class="wrap faq-grid">
+      <div class="faq-side"><h2 id="h-faq">Plain answers.</h2><p class="faq-what">One wallet key is one point of failure. Twinelock adds a second one that a wallet thief does not have.</p><p class="mute faq-more">Trading volumes come from GeckoTerminal. The demo keys are made in your browser and thrown away.</p></div>
+      <div>
+        <details><summary>Can I deposit real tokens?</summary><p><!--nomain-->No. The contract is not on Robinhood Chain mainnet and has not been audited. If a site using this name asks you to deposit real tokens today, it is not us.<!--/nomain--><!--main Only at twinelock.cloud/mainnet.html, and only while its limit is above zero. The limit counts everyone’s deposits together. It can go to zero at any time; withdrawals keep working. The contract is unaudited, so a bug could cost you everything you put in. We will never message you a deposit address. /main--></p></details>
+        <details><summary>How is this different from a hardware wallet?</summary><p>A hardware wallet keeps one key safer. It is still one key, so a leaked seed phrase is enough to lose everything. Here a second, separate key has to sign too. You can use both together.</p></details>
+        <details><summary>What if I lose the second key?</summary><p>You choose when you open the vault. Either your wallet can name a new second key that takes over after 30 days, and the old key can cancel that at any time; or nothing can replace it, and the tokens stay locked for good. Keep the key file in two places either way.</p></details>
+        <details><summary>What if my wallet is stolen?</summary><p>The thief cannot move what is in the vault. If you allowed replacement, they could ask for a new second key, and you have 30 days to cancel with yours. The vault shows a warning, and alerts can tell you at once.</p></details>
+        <details><summary>Does this make my wallet quantum-safe?</summary><p>No. Your wallet still uses the same signature as every other wallet. Only what is in the vault needs the post-quantum key as well.</p></details>
+        <details><summary>Where is my second key kept?</summary><p>It is made in your browser, encrypted with your password and saved there and as a file you download. It is never sent to us, and we cannot recover it.</p></details>
+        <details><summary>What do you know about me?</summary><p>No account and no email. The wallet check runs in your browser and the address goes to Robinhood Chain, or to PublicNode, a second public node, when the first does not answer. Not to us. We count page events without IP or wallet addresses. If you turn on wallet alerts, our server keeps that address and your browser’s notification address until you turn them off, or until nobody has opened this site in that browser for 180 days. We remind you before that. Fonts come from Google and token pictures from CoinGecko, so those two see your IP address when the page loads.<!--live--> Vault alerts work the same way. The vault app also asks our server for your activity list by address; we do not store who asked.<!--/live--></p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta dark" aria-labelledby="h-cta">
+    <canvas class="cta-gl" id="cta-braid" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <h2 id="h-cta">Start with what is already open.</h2>
+      <a class="btn btn-primary" href="#check">Check a wallet <svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Built <!--live-->on<!--/live--><!--preview for /preview--> Robinhood Chain. Not affiliated with or endorsed by Robinhood. Stock tokens on Robinhood Chain are not available to US persons. Nothing here is financial advice. Contracts are unaudited.</p>
+    <p>We never ask for a seed phrase, and we never message anyone an address to deposit to. Closing a permission in the wallet check sends an approval of zero.</p>
+  </div>
+</footer>
+<script type="module" src="./src/landing.js"></script>
+</body>
+</html>
