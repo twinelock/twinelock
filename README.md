@@ -42,7 +42,7 @@ Moving tokens out takes two signatures over the same action: your wallet, and an
 | Testnet (46630) | [`0x623B2a3A37111A62E4850EabbcDE31C968Ff5830`](https://explorer.testnet.chain.robinhood.com/address/0x623B2a3A37111A62E4850EabbcDE31C968Ff5830) | open, test tokens only |
 | Mainnet (4663) | [`0xAdBdd810bE813A160234F457cc0a97E8816E9705`](https://robinhoodchain.blockscout.com/address/0xAdBdd810bE813A160234F457cc0a97E8816E9705) | **locked** |
 
-The contract is not audited. Known risks are in [docs/security.md](docs/security.md); to report one, see [SECURITY.md](SECURITY.md).
+The source of both vaults is verified on the explorers, so you can check that the deployed code is the code in this repository. Verified is not audited: nobody outside has reviewed it. Known risks are in [docs/security.md](docs/security.md); to report one, see [SECURITY.md](SECURITY.md).
 
 ## Run it locally
 Needs Node 22.5+ and [Foundry](https://getfoundry.sh).
