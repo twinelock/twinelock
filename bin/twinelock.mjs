@@ -17,7 +17,7 @@ const safe = (s) => String(s ?? '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ''), money 
 const amount = (raw, dec) => Number(formatUnits(raw, dec)).toLocaleString('en-US', { maximumFractionDigits: 4 }), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 try {
   const r = await checkWallet(address), v = r.verdict;
-  process.exitCode = r.missing ? 2 : ['now', 'sign', 'copy'].includes(v.level) ? 1 : 0;
+  process.exitCode = ['now', 'sign', 'copy'].includes(v.level) ? 1 : r.missing || r.failed ? 2 : 0;
   if (json) console.log(JSON.stringify(r, (_, x) => (typeof x === 'bigint' ? x.toString() : x), 2));
   else {
     const says = {
@@ -25,9 +25,9 @@ try {
       sign: 'Permit2 can move tokens from this wallet, but only with your signature or through an app you allowed inside it.',
       copy: 'The only tokens that can be taken look like copies of other tokens.',
       later: 'Nothing can be taken now, but permissions are open on tokens you do not hold. They work again if you get those tokens.',
-      none: 'No open permissions found.', unknown: 'The network did not answer everything, so there is no conclusion. Try again.' };
+      none: r.failed ? 'No open permissions among what could be read, but some contracts gave no usable answer.' : 'No open permissions found.', unknown: 'The network did not answer everything, so there is no conclusion. Try again.' };
     console.log(`\n${r.address}\n${says[v.level]}\n`);
     for (const o of v.open) console.log(`  ${safe(o.symbol).padEnd(10)} ${o.spender}  ${safe(o.spenderName ?? (o.spenderClaims ? `calls itself "${o.spenderClaims}"` : 'no name'))}${o.via ? ', through Permit2' : ''}\n  ${''.padEnd(10)} ${o.canTake > 0n ? `can take ${amount(o.canTake, o.decimals)}${o.usd == null ? ', price unknown' : ` (${money(o.usd)})`}` : 'nothing to take now, the balance is zero'}${o.unlimited ? ', no limit' : ''}${o.builtin ? ', written into the token, cannot be closed' : ''}${o.counted ? '' : ', looks like a copy'}`);
-    console.log(`\nChecked ${many(r.tokensChecked, 'token')} against ${many(r.spendersChecked, 'contract')}. Others are not covered.${r.missing ? ` ${many(r.missing, 'answer')} never arrived.` : ''}\nClose permissions at https://twinelock.cloud\n`);
+    console.log(`\nChecked ${many(r.tokensChecked, 'token')} against ${many(r.spendersChecked, 'contract')}. Others are not covered.${r.missing ? ` ${many(r.missing, 'answer')} never arrived.` : ''}${r.failed ? ` ${many(r.failed, 'question')} got no usable answer from the token.` : ''}\nClose permissions at https://twinelock.cloud\n`);
   }
 } catch (e) { console.error('Could not check:', safe(e.shortMessage ?? e.message)); process.exitCode = 2; }
