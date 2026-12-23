@@ -1,11 +1,11 @@
 import type { PublicClient, Transport, Abi } from 'viem';
 type Address = `0x${string}`; type Hex = `0x${string}`;
 export interface TokenRef { token: string; symbol: string; priceUsd?: number | null; lookalike?: unknown }
-export interface SpenderRef { address: string; name?: string | null; claims?: string | null; often?: boolean }
-export interface Permission { token: Address; symbol: string; lookalike: unknown; counted: boolean; decimals: number | null; via: boolean; builtin: boolean; spender: Address; spenderName: string | null; spenderClaims: string | null; often: boolean; until: number | null; unlimited: boolean; amount: bigint; canTake: bigint; usd: number | null }
+export interface SpenderRef { address: string; name?: string | null; claims?: string | null }
+export interface Permission { token: Address; symbol: string; lookalike: unknown; counted: boolean; decimals: number | null; via: boolean; builtin: boolean; spender: Address; spenderName: string | null; spenderClaims: string | null; until: number | null; unlimited: boolean; amount: bigint; canTake: bigint; usd: number | null }
 export interface Balance { token: Address; symbol: string; raw: bigint; decimals: number | null; usd: number | null }
 export interface Exposure { nonce: number; contract: boolean; delegate: { address: Address; name: string | null } | null; mute: string[]; wideChecked: number; deepTokens: number; balances: Balance[]; open: Permission[]; total: number; failed: number; missing: number; hidden: number; tokensChecked: number; spendersChecked: number }
-export interface Verdict { level: 'now' | 'sign' | 'copy' | 'later' | 'none' | 'unknown' | 'partial' | 'delegate'; handed: boolean; open: Permission[]; contracts: number; often: boolean; usd: number; unpriced: boolean; others: boolean; copyNow: boolean; fixed: boolean; copies: boolean; permit2: boolean }
+export interface Verdict { level: 'now' | 'sign' | 'copy' | 'later' | 'none' | 'unknown' | 'partial' | 'delegate'; handed: boolean; open: Permission[]; contracts: number; named: boolean; usd: number; unpriced: boolean; others: boolean; copyNow: boolean; fixed: boolean; copies: boolean; permit2: boolean }
 export interface PqKey { publicKey: Uint8Array; secretKey: Uint8Array }
 export interface KeyFile { v: number; alg: string; kdf: string; cipher: string; owner: string; salt: Hex; iv: Hex; ct: Hex; pub: Hex }
 export interface VaultAction { owner: Address; nonce: bigint | number; kind: number; token?: Address; to?: Address; amount?: bigint; extra?: Hex }

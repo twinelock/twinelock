@@ -24,7 +24,7 @@ export async function recheck(sources) {
   const was = saved(); if (!was) return null;
   const now = await run(was.address, sources); if (now.missing || now.mute.length) return { address: was.address, at: was.at, partial: true, fresh: 0 };
   const more = now.open.filter((o) => !was.open.includes(idOf(o))), fresh = more.filter((o) => knew(was, o)).length;
-  return { address: was.address, at: was.at, fresh, wider: more.length - fresh, open: now.open.length, total: now.total };
+  return { address: was.address, at: was.at, fresh, wider: more.length - fresh, open: now.open.length, total: now.total, handed: now.delegate && !now.delegate.name && now.delegate.address !== was.delegate ? now.delegate.address : null };
 }
 async function close(btn, owner, o, li) {
   const lbl = btn.querySelector('.lbl'), say = (t) => (lbl.textContent = t); btn.disabled = true;
@@ -55,7 +55,7 @@ function watchRow(owner) {
 function verdictLine(v, r, money) {
   const least = r.missing ? 'At least ' : '', n = v.contracts, copies = v.level === 'copy' ? '' : v.copyNow ? ' A contract can also take tokens that look like copies. We do not count those; if you hold one on purpose, close its permission too.' : v.copies ? ' Copies of other tokens are not counted.' : '';
   const [head, body] = {
-    now: [`${least}${plural(n, 'contract')} can take ${v.usd > 0 ? `${v.unpriced ? 'more than' : 'up to'} ${money(v.usd).replace('under ', '')}` : 'tokens'} right now.`, `${v.often ? 'Many wallets here allow these contracts. That is common for swap apps, but common does not mean safe: it stays open, also if the app is hacked.' : 'No new signature needed.'}${v.usd > 0 || !v.unpriced ? '' : ' We have no price for them.'} ${v.often ? 'Close the ones you no longer use.' : 'Start at the top of the list and close every one you do not recognize or no longer use.'}`],
+    now: [`${least}${plural(n, 'contract')} can take ${v.usd > 0 ? `${v.unpriced ? 'more than' : 'up to'} ${money(v.usd).replace('under ', '')}` : 'tokens'} right now.`, `${v.named ? 'These are the published contracts of known swap apps. Swapping leaves such permissions behind, and they stay open, also if the app is hacked.' : 'No new signature needed.'}${v.usd > 0 || !v.unpriced ? '' : ' We have no price for them.'} ${v.named ? 'Close the ones you no longer use.' : 'Start at the top of the list and close every one you do not recognize or no longer use.'}`],
     sign: [v.copyNow ? 'For tokens we can value, only Permit2 is open.' : v.others ? 'For tokens you hold, only Permit2 is open.' : 'Only Permit2 is open.', 'We found no app allowed inside it for them, so moving them needs your signature first. A rarer app you allowed there before would not show here. ' + (v.fixed ? 'These tokens allow Permit2 for everyone and it cannot be closed, so be careful what you sign.' : 'That is normal if you swap. If you only hold the token or are not sure, close it.') + (v.others ? ' The other permissions below still count for tokens that arrive later: close the ones you do not use.' : '')],
     copy: ['Only tokens that look like copies can be taken.', 'Anyone can send such tokens to a wallet, so we put no value on them. If you did not buy them, leave them alone. If you hold one on purpose, close its permission.'],
     later: ['Nothing to take right now.', 'The permissions below stay open for tokens that arrive later. No hurry, but close the ones you do not use.'],
@@ -77,7 +77,7 @@ function render(box, owner, r) {
     return isPermit2(o) ? `covers ${worth}, moves only with your signature or an app marked “through Permit2”` : `can take ${worth} now`;
   };
   const rows = v.open.map((o, i) => {
-    const li = el('li', {}, el('div', {}, i === 0 && rank(o) === 3 && v.open.length > 1 && el('span', { class: 'ck-first', text: 'Look at this one first' }), el('b', { text: o.symbol }), ' to ', el('a', { class: 'link', href: `${EXPLORER}/address/${o.spender}`, target: '_blank', rel: 'noopener', title: o.spender, text: o.spenderName ? `${o.spenderName} ${short(o.spender)}` : short(o.spender) }), o.via && el('span', { class: 'ck-claim', text: ' through Permit2' }), o.spenderClaims && el('span', { class: 'ck-claim', text: ` calls itself “${o.spenderClaims}”` }), o.often && !isPermit2(o) && el('span', { class: 'ck-claim', text: ', often allowed on this chain' }),
+    const li = el('li', {}, el('div', {}, i === 0 && rank(o) === 3 && v.open.length > 1 && el('span', { class: 'ck-first', text: 'Look at this one first' }), el('b', { text: o.symbol }), ' to ', el('a', { class: 'link', href: `${EXPLORER}/address/${o.spender}`, target: '_blank', rel: 'noopener', title: o.spender, text: o.spenderName ? `${o.spenderName} ${short(o.spender)}` : short(o.spender) }), o.via && el('span', { class: 'ck-claim', text: ' through Permit2' }), o.spenderClaims && el('span', { class: 'ck-claim', text: ` calls itself “${o.spenderClaims}”` }),
       el('small', { text: `${o.builtin ? 'Built into this token for everyone, cannot be closed' : o.unlimited ? 'No amount limit' : o.decimals == null ? 'Limited' : 'Up to ' + fmtAmt(o.amount.toString(), o.decimals)}${o.until ? `, ends ${new Date(o.until * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''} · ${reach(o)}` }), o.lookalike && el('small', { text: lookalikeText(o.lookalike) }), el('small', { class: 'ck-err', role: 'status' })));
     if (window.ethereum && !r.contract && !o.builtin) { const b = el('button', { class: 'btn btn-ghost', type: 'button', 'aria-label': `Close ${o.symbol} permission` }, el('span', { class: 'lbl', text: 'Close' })); b.addEventListener('click', () => close(b, owner, o, li)); li.append(b); }
     return li;
@@ -110,7 +110,7 @@ export async function check(value, sources, box, current = () => true) {
   if (!isAddress(value, { strict: false })) throw bad('That is not a wallet address. It starts with 0x and has 42 characters.');
   if (!isAddress(value)) throw bad('One of the characters is wrong. Copy the address again.');
   const owner = getAddress(value), r = await run(owner, sources); if (!current()) return r;
-  if (!r.missing) localStorage.setItem(KEY, JSON.stringify({ address: owner, at: Date.now(), open: r.open.map(idOf), total: r.total, asked: r.asked }));
+  if (!r.missing) localStorage.setItem(KEY, JSON.stringify({ address: owner, at: Date.now(), open: r.open.map(idOf), total: r.total, delegate: r.delegate?.address ?? null, asked: r.asked }));
   render(box, owner, r); track('check_wallet'); return r;
 }
 

@@ -81,7 +81,8 @@ if (prevVisit) {
   sourcesP.then(async (src) => {
     const [mine, seen] = await Promise.all([localStorage.getItem('pql.check') ? import('./check.js').then((c) => c.recheck([...src.items, ...(src.extra ?? [])])).catch(() => null) : null, lastProof?.h ? api('/v1/proof/' + lastProof.h).catch(() => null) : null]);
     const parts = [];
-    if (mine?.partial) parts.push(`${short(mine.address)} could not be fully re-checked just now`);
+    if (mine?.handed) parts.push(`${short(mine.address)} is now run by another contract. Check it`);
+    else if (mine?.partial) parts.push(`${short(mine.address)} could not be fully re-checked just now`);
     else if (mine) parts.push(`${short(mine.address)} has ${mine.fresh ? `${mine.fresh} new open permission${mine.fresh > 1 ? 's' : ''}` : `no new permissions, ${mine.open} still open`}${mine.wider ? `, ${mine.wider} of them on contracts we did not check before` : ''}`);
     for (const [tok, w] of Object.entries(watchPrev)) {
       const now = src.items.find((x) => x.token.toLowerCase() === tok);
@@ -90,7 +91,7 @@ if (prevVisit) {
     if (seen?.checks) parts.push(`your proof was re-checked ${seen.checks} time${seen.checks > 1 ? 's' : ''}`);
     if (!parts.length && src.items[0]) parts.push(`busiest token now ${src.items[0].symbol}, ${fmtUsd(src.items[0].volume24hUsd)} in 24h`);
     const since = $('#since');
-    since.replaceChildren(el('span', { text: `Since ${ago(mine?.at ?? prevVisit)} ago: ${parts.slice(0, 3).join(', ')}.` }), mine ? el('a', { class: 'since-act', href: '#check', text: mine.fresh ? 'See what is new →' : 'Check again →', onclick: () => { $('#check-in').value = mine.address; $('#check-form').requestSubmit(); } }) : lastProof ? el('a', { class: 'since-act', href: lastProof.url, text: 'Re-verify your last proof →' }) : '');
+    since.replaceChildren(el('span', { text: `Since ${ago(mine?.at ?? prevVisit)} ago: ${parts.slice(0, 3).join(', ')}.` }), mine ? el('a', { class: 'since-act', href: '#check', text: mine.fresh || mine.handed ? 'See what is new →' : 'Check again →', onclick: () => { $('#check-in').value = mine.address; $('#check-form').requestSubmit(); } }) : lastProof ? el('a', { class: 'since-act', href: lastProof.url, text: 'Re-verify your last proof →' }) : '');
     since.hidden = false;
   });
 }
@@ -140,7 +141,7 @@ let braid = null;
 const loadBraid = () => import('./braid.js').then(({ mountBraid }) => {
   braid = mountBraid($('#braid'), { reduce: reduceMotion });
   braid.firstFrame.then(() => hero.classList.add('gl-on'));
-}).catch(() => hero.classList.remove('gl-on'));
+}).catch(() => { hero.classList.remove('gl-on'); hero.classList.add('no-gl'); }); // no graphics: a still picture of the same braid
 ('requestIdleCallback' in window ? requestIdleCallback : setTimeout)(loadBraid, { timeout: 600 });
 
 // ---------- hero: real two-key signing, in this tab ----------
