@@ -277,7 +277,7 @@ sourcesP.then((src) => {
       el('td', {}, el('div', { class: 'tok' }, img, el('span', {}, open,
         el('small', {}, name && el('span', { class: 'tname', title: name, text: name }), name && !native && el('span', { class: 'sep', text: ' · ' }), !native && el('span', { class: 'mono', title: m.token, text: short(m.token) })),
         m.lookalike && el('small', { class: 'warn', text: lookalikeText(m.lookalike) }),
-        m.thin && el('small', { class: 'warn', text: `Fewer than ${src.minBuyers} buyers in 24h.` }),
+        m.thin && el('small', { class: 'warn', text: m.thin === true ? `Fewer than ${src.minBuyers} buyers in 24h.` : 'How many people buy it was not checked.' }),
         el('small', { class: 'vol', text: vol(m) + (m.volume24hUsd == null ? '' : ' in 24h') })))),
       el('td', { class: 'num', text: vol(m) }),
       el('td', {}, m.far ? null : watchBtn(m)));
@@ -300,7 +300,7 @@ sourcesP.then((src) => {
     const part = /^0x[0-9a-f]*$/.test(q) && q.length !== 42; if ([...q].length < 2 || part || hits.some((m) => m.token.toLowerCase() === q)) { said.textContent = count(near.length, ''); if (!near.length) note(part ? 'Paste the whole address: 0x and 40 characters.' : 'Type at least two letters.'); return; }
     said.textContent = count(near.length, ', looking through the whole chain'); if (!near.length) note('Looking through the whole chain…');
     later = setTimeout(async () => {
-      let more; try { more = (await api('/v1/find?q=' + encodeURIComponent(q))).items; } catch { if (mine !== searchNo) return; said.textContent = count(near.length, '') + ' among the busiest'; note('The search of the whole chain is busy. Try again in a moment.'); return; }
+      let more; for (let go = 0; ; go++) try { more = (await api('/v1/find?q=' + encodeURIComponent(q))).items; break; } catch { if (mine !== searchNo) return; if (go < 3) { await new Promise((k) => setTimeout(k, 1800)); if (mine !== searchNo) return; continue; } said.textContent = count(near.length, '') + ' among the busiest'; note('The search of the whole chain is busy. Try again in a moment.'); return; }
       if (mine !== searchNo) return;
       const on = new Set(near.map((m) => m.token)), far = more.filter((m) => !on.has(m.token)).map((m) => all.find((x) => x.token === m.token) ?? { ...m, far: true });
       note(''); rows.append(...far.map((m) => row(m, items.indexOf(m)))); const n = near.length + far.length; said.textContent = count(n, '');

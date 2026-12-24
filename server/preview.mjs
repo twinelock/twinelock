@@ -97,8 +97,8 @@ const server = http.createServer(async (req, res) => {
     if (a === '/v1/health') return send(200, { ok: true, mode: vault ? vault.config.network : 'preview', sourcesAt, chainReadAt: vault?.totals().readAt, mainReadAt: main?.totals().readAt });
     if (a === '/v1/sources') { const s = await sources(); sourcesAt = s.at || null; const all = [...s.items, ...(s.extra ?? [])]; await Promise.race([logos.want(all), new Promise((k) => setTimeout(k, 1500))]); const b = sourcesBody(s); return send(200, { ...b, items: b.items.map(logos.dress), extra: b.extra.map(logos.dress) }, s.items.length ? 'public, max-age=60' : 'no-store'); }
     if (a === '/v1/find') { // any token on the chain, by name or address
-      if (limited(ip, 3)) return send(429, { error: 'slow down' });
-      try { return send(200, await find(new URL(req.url, 'http://x').searchParams.get('q')), 'public, max-age=120'); } catch (e) { if (!e.busy) console.error('find', e.message); return send(503, { error: 'search is busy, try again in a moment' }, 'no-store'); }
+      if (limited(ip, 6)) return send(429, { error: 'slow down' });
+      try { return send(200, await find(new URL(req.url, 'http://x').searchParams.get('q'), site(ip)), 'public, max-age=120'); } catch (e) { if (!e.busy) console.error('find', e.message); return send(503, { error: 'search is busy, try again in a moment' }, 'no-store'); }
     }
     if (a === '/v1/spenders') return send(200, { items: spenders(), ...spenders.wide() }, 'public, max-age=300');
     if (!['GET', 'HEAD', 'POST'].includes(req.method)) return send(405, { error: 'method' });

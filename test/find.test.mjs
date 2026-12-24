@@ -20,3 +20,12 @@ test('when the first market site refuses, the second one answers; if it knows no
   const p = (chainId, n) => ({ chainId, baseToken: { address: A(n), symbol: 'PEPE', name: 'Pepe' }, volume: { h24: 7 }, priceUsd: '1' });
   assert.deepEqual((await make(get([p('base', 1), p('robinhood', 2)]))('pepe')).items.map((t) => t.token.toLowerCase()), [A(2)]); await assert.rejects(make(get([p('base', 1)]))('pepe'));
 });
+test('an unknown number of buyers is said, never passed over', async () => {
+  const call = async () => str('QUIET'), pair = (buys) => [{ baseToken: { address: A(5) }, volume: { h24: 9e6 }, txns: { h24: { buys } } }];
+  const thin = async (get) => (await make(get, { call })(A(5))).items[0].thin;
+  assert.equal(await thin(async () => ok(pair(12))), true); assert.equal(await thin(async () => ok(pair(5000))), 'unknown'); assert.equal(await thin(async () => ({ ok: false, status: 500 })), 'unknown');
+});
+test('one visitor has one search running, others still get theirs', async () => {
+  let free; const wait = new Promise((k) => { free = k; }), get = async (u) => { if (/query=aa/.test(u)) await wait; return ok(G([{ n: 1, s: 'aabbcc', v: 1, b: 50 }])); }, f = make(async (u) => (/search/.test(u) ? get(u) : ok([])));
+  const one = f('aa', 'x'); await assert.rejects(f('bb', 'x'), (e) => e.busy); const two = f('cc', 'y'); free(); assert.equal((await one).items.length, 1); assert.equal((await two).items.length, 1); assert.equal((await f('bb', 'x')).items.length, 1);
+});
