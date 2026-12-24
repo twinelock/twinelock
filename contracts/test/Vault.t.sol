@@ -7,6 +7,13 @@ import {MockMLDSA87, TestToken, FeeOnTransferToken} from "./mocks/Mocks.sol";
 
 contract Rejects {}
 
+/// A signature checker that crashes instead of answering.
+contract Crashes {
+    function verify(bytes calldata, bytes calldata, bytes calldata, bytes calldata) external pure returns (bool) {
+        revert("broken");
+    }
+}
+
 contract Reenter {
     TwinelockVault v;
     bool public tried;
@@ -455,5 +462,125 @@ contract VaultTest is Test {
         vm.prank(alice);
         V.transfer(address(tok), alice, 5e18, rk, pkA, s);
         assertEq(V.balanceOf(alice, address(tok)), 5e18);
+    }
+
+    // ---------------- rules found unguarded by scripts/mutate-vault.mjs ----------------
+
+    /// The vault holds plenty, but it is Bob's: Alice cannot send or withdraw more than her own balance.
+    function test_cannotSpendMoreThanYourOwnBalance() public {
+        _open(alice, pkA, 0);
+        _open(bob, pkB, 0);
+        _dep(alice, 1e18);
+        _dep(bob, 100e18);
+        bytes memory s = _sig(alice, pkA, W, address(tok), alice, 1e18 + 1);
+        vm.prank(alice);
+        vm.expectRevert(TwinelockVault.Insufficient.selector);
+        V.withdraw(address(tok), alice, 1e18 + 1, pkA, s);
+        s = _sig(alice, pkA, T, address(tok), bob, 50e18);
+        vm.prank(alice);
+        vm.expectRevert(TwinelockVault.Insufficient.selector);
+        V.transfer(address(tok), bob, 50e18, keccak256(pkB), pkA, s);
+        assertEq(V.balanceOf(bob, address(tok)), 100e18);
+        _solvent();
+    }
+
+    function test_capIsReachableAndExact() public {
+        _open(alice, pkA, 0);
+        vm.prank(guardian);
+        V.setCap(N, 1 ether);
+        vm.deal(alice, 3 ether);
+        vm.startPrank(alice);
+        V.deposit{value: 1 ether}(N, 1 ether, alice, keccak256(pkA));
+        vm.expectRevert(TwinelockVault.OverCap.selector);
+        V.deposit{value: 1}(N, 1, alice, keccak256(pkA));
+        vm.stopPrank();
+    }
+
+    function test_crashingCheckerNeverPasses() public {
+        TwinelockVault v = new TwinelockVault(IMLDSA87(address(new Crashes())), guardian, foundation);
+        vm.prank(alice);
+        vm.expectRevert(TwinelockVault.BadPQSignature.selector);
+        v.open(pkA, new bytes(4627), 0);
+    }
+
+    function test_zeroAmounts() public {
+        _open(alice, pkA, 0);
+        _open(bob, pkB, 0);
+        vm.prank(alice);
+        vm.expectRevert(TwinelockVault.ZeroAmount.selector);
+        V.deposit(N, 0, alice, keccak256(pkA));
+        bytes memory s = _sig(alice, pkA, T, address(tok), bob, 0);
+        vm.prank(alice);
+        vm.expectRevert(TwinelockVault.ZeroAmount.selector);
+        V.transfer(address(tok), bob, 0, keccak256(pkB), pkA, s);
+    }
+
+    /// The key is checked before the token is touched: no approval is given here, so the token would fail differently.
+    function test_wrongKeyRefusedBeforeAnyTokenMoves() public {
+        _open(alice, pkA, 0);
+        tok.mint(alice, 1e18);
+        vm.prank(alice);
+        vm.expectRevert(TwinelockVault.OtherKey.selector);
+        V.deposit(address(tok), 1e18, alice, keccak256(pkM));
+    }
+
+    function test_feeRoundsUp() public {
+        assertEq(V.feeOn(1), 1);
+        assertEq(V.feeOn(400), 1);
+        assertEq(V.feeOn(401), 2);
+        _open(alice, pkA, 0);
+        _dep(alice, 1);
+        bytes memory s = _sig(alice, pkA, W, address(tok), alice, 1);
+        vm.prank(alice);
+        vm.expectRevert(TwinelockVault.ZeroAmount.selector); // all of it would be fee
+        V.withdraw(address(tok), alice, 1, pkA, s);
+    }
+
+    function test_withdrawToNobodyOrTheVaultRefused() public {
+        _open(alice, pkA, 0);
+        _dep(alice, 5e18);
+        address[2] memory bad = [address(0), address(V)];
+        for (uint256 i; i < 2; ++i) {
+            bytes memory s = _sig(alice, pkA, W, address(tok), bad[i], 1e18);
+            vm.prank(alice);
+            vm.expectRevert(TwinelockVault.BadRecipient.selector);
+            V.withdraw(address(tok), bad[i], 1e18, pkA, s);
+        }
+    }
+
+    /// A stolen wallet cannot simply open the account again with a key of its own.
+    function test_openOnlyOnce() public {
+        _open(alice, pkA, 0);
+        _dep(alice, 5e18);
+        bytes memory s = _s(pkM, V.actionHash(alice, 0, TwinelockVault.Kind.Open, N, N, 0, keccak256(pkM)));
+        vm.prank(alice);
+        vm.expectRevert(TwinelockVault.AlreadyOpen.selector);
+        V.open(pkM, s, 0);
+        assertEq(_pk(alice), keccak256(pkA));
+    }
+
+    function test_acceptKeyUsesUpItsNumber() public {
+        _open(alice, pkA, 0);
+        _approve(alice, pkA, pkB);
+        uint64 n = _nonce(alice);
+        bytes memory s = _s(pkB, V.actionHash(alice, n, TwinelockVault.Kind.AcceptKey, N, N, 0, keccak256(pkB)));
+        vm.prank(alice);
+        V.acceptKey(pkB, s);
+        assertEq(_nonce(alice), n + 1);
+    }
+
+    /// A key the old second key had approved is void once a replacement has finished.
+    function test_finishedRecoveryDropsApprovedKey() public {
+        _open(alice, pkA, 30 days);
+        _approve(alice, pkA, pkM);
+        _startRec(pkB, 1);
+        vm.warp(vm.getBlockTimestamp() + 30 days);
+        V.finishRecovery(alice);
+        bytes memory s =
+            _s(pkM, V.actionHash(alice, _nonce(alice), TwinelockVault.Kind.AcceptKey, N, N, 0, keccak256(pkM)));
+        vm.prank(alice);
+        vm.expectRevert(TwinelockVault.NoNewKey.selector);
+        V.acceptKey(pkM, s);
+        assertEq(_pk(alice), keccak256(pkB));
     }
 }

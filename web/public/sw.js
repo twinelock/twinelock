@@ -1,4 +1,5 @@
 // Only job: show the alerts this device asked for. No caching, no fetch handling.
+self.addEventListener('install', () => self.skipWaiting()); // a new version knows new messages: use it at once
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch {}
@@ -7,6 +8,7 @@ self.addEventListener('push', (e) => {
     lots: ['Too much is happening in your wallet', 'More than we can list one by one. If this is not you, act now.' + from],
     permit: [`New permission on ${sym}`, 'A contract may now take it from your wallet. If this was not you, close it.' + from + at + more],
     left: [`${sym} left your wallet`, 'If this was not you, move the rest and close open permissions.' + from + at + more],
+    test: ['Test: alerts reach this device', 'You asked for this. Nothing happened in your wallet or vault.'],
     on: ['Alerts are on', 'This is what one looks like. The next one means something changed in your vault.'],
     delay: ['The lost-key rule changed', 'Both keys signed it.'], cancel: ['Key replacement cancelled', 'Your current second key stays in charge.'],
     renew: [`Keep your wallet alerts? ${d.left === 7 ? 7 : 30} days left`, 'You have not opened Twinelock for months. Open it once and they stay on.'],

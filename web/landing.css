@@ -614,10 +614,10 @@ details p { padding: 0 0 20px; color: var(--ink-2); max-width: 620px; }
 @media (max-width: 480px) { .check-row { flex-direction: column; } .check-row .btn { width: 100%; } }
 .ck-claim { color: var(--mute); font-size: 14px; }
 .ck-watch { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--bone); }
-.ck-watch b { font-weight: 600; } .ck-watch small { display: block; font-size: 14px; color: var(--ink-2); margin-top: 4px; max-width: 48ch; } .ck-watch .ck-err { color: var(--bad); } .ck-watch .btn { flex: none; }
+.ck-watch b { font-weight: 600; } .ck-watch small { display: block; font-size: 14px; color: var(--ink-2); margin-top: 4px; max-width: 48ch; } .ck-watch .ck-err { color: var(--bad); } .ck-watch .btn { flex: none; } .ck-acts { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
 .ck-ex { display: grid; gap: 10px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); } .ck-ex .small { color: var(--ink-2); } #check:has(#check-out:not([hidden])) .ck-ex { display: none; }
 .ck-note { display: flex; gap: 14px; align-items: center; max-width: 440px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: var(--shadow); } .ck-note img { flex: none; border-radius: 9px; } .ck-note b, .ck-note span { display: block; } .ck-note b { font-weight: 600; } .ck-note span { font-size: 14px; color: var(--ink-2); }
-@media (max-width: 560px) { .ck-watch { flex-direction: column; align-items: stretch; } }
+@media (max-width: 560px) { .ck-watch { flex-direction: column; align-items: stretch; } .ck-acts .btn { flex: 1 1 auto; } }
 
 /* ---------- first screen: check a wallet, or the demo ---------- */
 .hero-check, .hero-demo { display: grid; justify-items: center; gap: 12px; width: min(620px, 100%); } .hero-demo { gap: 16px; width: 100%; } .hero-check[hidden], .hero-demo[hidden] { display: none; }

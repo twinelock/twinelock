@@ -22,3 +22,8 @@ jobs:
       - uses: foundry-rs/foundry-toolchain@v1
       - run: forge test
         working-directory: contracts
+      # the code on the chain must be the code in this repository
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: node scripts/check-deployed.mjs

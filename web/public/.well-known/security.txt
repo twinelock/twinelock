@@ -1,0 +1,5 @@
+Contact: https://github.com/twinelock/twinelock/security/advisories/new
+Policy: https://github.com/twinelock/twinelock/blob/main/SECURITY.md
+Canonical: https://twinelock.cloud/.well-known/security.txt
+Preferred-Languages: en, id
+Expires: 2027-12-01T00:00:00.000Z

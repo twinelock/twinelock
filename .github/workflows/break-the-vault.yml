@@ -1,0 +1,17 @@
+# Breaks the vault contract in 51 ways, one at a time. The tests must notice every one.
+name: break the vault
+on:
+  push: { branches: [main], paths: ['contracts/src/TwinelockVault.sol', 'contracts/test/**', 'scripts/mutate-vault.mjs', '.github/workflows/break-the-vault.yml'] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node scripts/mutate-vault.mjs

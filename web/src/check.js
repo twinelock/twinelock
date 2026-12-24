@@ -1,7 +1,7 @@
 // "Check a wallet": what one key controls and which contracts can still take tokens. Read from Robinhood Chain in this browser; the address never reaches our server.
 import { createPublicClient, createWalletClient, custom, isAddress, getAddress, erc20Abi } from 'viem';
 import { exposure, PERMIT2, P2 } from '../../lib/exposure.mjs';
-import { api, el, fmtAmt, short, track, alertTopic, hasAlert, checkAlerts, pushSupported } from './api.js';
+import { api, el, fmtAmt, short, track, alertTopic, testAlert, hasAlert, checkAlerts, pushSupported } from './api.js';
 import { lookalikeText } from '../../lib/tokens.mjs';
 import { verdict, rank, isPermit2 } from '../../lib/verdict.mjs';
 import { reader } from '../../lib/nodes.mjs';
@@ -43,13 +43,15 @@ async function close(btn, owner, o, li) {
   } catch (e) { btn.disabled = false; say('Close'); li.querySelector('.ck-err').textContent = e?.code === 4001 || /rejected|denied/i.test(e?.shortMessage ?? e?.message ?? '') ? 'You rejected it in your wallet.' : (e?.shortMessage ?? e?.message ?? 'Failed').slice(0, 140); }
 }
 function watchRow(owner) {
-  const topic = 'w:' + owner.toLowerCase(), row = el('div', { class: 'ck-watch' }), said = el('small', { class: 'ck-err', role: 'status' });
+  const topic = 'w:' + owner.toLowerCase(), row = el('div', { class: 'ck-watch' }), said = el('small', { class: 'ck-said', role: 'status' }), say = (t, bad) => { said.textContent = t; said.classList.toggle('ck-err', !!bad); };
   const paint = () => {
     const on = hasAlert(topic), b = el('button', { class: on ? 'btn btn-ghost' : 'btn btn-primary', type: 'button', 'aria-pressed': String(on) }, el('span', { class: 'lbl', text: on ? 'Turn off' : 'Turn on alerts' }));
-    b.addEventListener('click', async () => { b.disabled = true; said.textContent = ''; try { await alertTopic(topic, !on); if (!on) track('alert_subscribe'); paint(); row.querySelector('button').focus(); } catch (e) { b.disabled = false; said.textContent = e.message; } });
+    b.addEventListener('click', async () => { b.disabled = true; say(''); try { await alertTopic(topic, !on); if (!on) track('alert_subscribe'); paint(); if (!on) say('We just sent a first notification to this device.'); row.querySelector('button').focus(); } catch (e) { b.disabled = false; say(e.message, true); } });
+    const t = el('button', { class: 'btn btn-primary', type: 'button' }, el('span', { class: 'lbl', text: 'Send a test' }));
+    t.addEventListener('click', async () => { t.disabled = true; say('Sending…'); try { await testAlert(topic); say(`Sent. It should appear within a minute. Nothing there? Allow notifications for this browser in your ${PHONE ? 'phone’s' : 'computer’s'} settings, turn off Do Not Disturb, then send another.`); } catch (e) { say(e.message, true); checkAlerts().then((fixed) => fixed && paint()).catch(() => {}); } t.disabled = false; });
     row.replaceChildren(el('div', {}, el('b', { text: on ? 'Alerts are on for this wallet' : 'Hear about it when this changes' }),
       el('small', { text: 'A notification within about two minutes when a token we cover leaves or a new contract gets permission to take it, through Permit2 too. After 5 of a kind for one token in a day, one summary an hour. Not for ETH itself. Open this site at least twice a year to keep them; we remind you first.' }),
-      el('small', { text: on ? 'Our server keeps this address and your browser’s notification address until you turn it off.' : pushSupported() ? 'This is the one thing that sends us the address: our server has to know what to watch. No email, no account.' : IOS ? 'On iPhone and iPad, alerts work from the Home Screen: tap Share, then Add to Home Screen, open Twinelock from there and check this address again. Needs iOS 16.4 or newer.' : wallets().length && PHONE ? 'Wallet apps cannot show notifications. Open twinelock.cloud in Chrome to turn alerts on.' : 'This browser cannot receive notifications.' }), said), pushSupported() ? b : '');
+      el('small', { text: on ? 'Our server keeps this address and your browser’s notification address until you turn it off.' : pushSupported() ? 'This is the one thing that sends us the address: our server has to know what to watch. No email, no account.' : IOS ? 'On iPhone and iPad, alerts work from the Home Screen: tap Share, then Add to Home Screen, open Twinelock from there and check this address again. Needs iOS 16.4 or newer.' : wallets().length && PHONE ? 'Wallet apps cannot show notifications. Open twinelock.cloud in Chrome to turn alerts on.' : 'This browser cannot receive notifications.' }), said), pushSupported() ? el('div', { class: 'ck-acts' }, on ? t : '', b) : '');
   };
   paint(); checkAlerts().then((fixed) => fixed && paint()).catch(() => {}); return row;
 }
@@ -121,4 +123,10 @@ export async function mainOpen() {
   const c = await api('/v1/main/config'); if (!c.vault) throw new Error('no vault');
   const caps = await Promise.all(c.tokens.map((t) => pub.readContract({ address: c.vault, abi: [{ type: 'function', name: 'cap', stateMutability: 'view', inputs: [{ type: 'address' }], outputs: [{ type: 'uint256' }] }], functionName: 'cap', args: [t.token] })));
   return caps.some((x) => x > 0n);
+}
+// what is in the mainnet vault, read from the chain by the visitor: what people are owed next to what the contract really holds
+export async function mainInside() {
+  const c = await api('/v1/main/config'), one = (name) => ({ type: 'function', name, stateMutability: 'view', inputs: [{ type: 'address' }], outputs: [{ type: 'uint256' }] }), abi = ['cap', 'total', 'fees'].map(one), N = '0x' + '0'.repeat(40), blockNumber = await pub.getBlockNumber();
+  const [[cap, total, fees], held] = await Promise.all([Promise.all(['cap', 'total', 'fees'].map((functionName) => pub.readContract({ address: c.vault, abi, functionName, args: [N], blockNumber }))), pub.getBalance({ address: c.vault, blockNumber })]);
+  return { cap, total, owed: total + fees, held };
 }

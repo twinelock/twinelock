@@ -55,6 +55,8 @@ The source of both vaults is verified on the explorers, so you can check that th
 
 This was built in private and published on 24 December 2026, so the history here starts on that day.
 
+Updates: [@twinelock on X](https://x.com/twinelock).
+
 ## Run it locally
 Needs Node 22.5+ and [Foundry](https://getfoundry.sh).
 ```bash

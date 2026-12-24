@@ -70,6 +70,14 @@ export async function alertTopic(topic, on = true, ticket) {
   on ? mine.add(topic) : mine.delete(topic);
   localStorage.setItem('pql.alerts', JSON.stringify([...mine]));
 }
+/** Sends one real notification to this browser, so nobody has to wait for trouble to learn whether alerts arrive. */
+export async function testAlert(topic) {
+  const reg = await navigator.serviceWorker.register('/sw.js'), sub = await reg.pushManager.getSubscription(); if (!sub) throw new Error('Alerts are off for this browser. Turn them on again.');
+  await reg.update().catch(() => {}); const next = reg.installing || reg.waiting; // an older version would not know this message
+  if (next && next.state !== 'activated') await new Promise((ok) => { next.addEventListener('statechange', () => next.state === 'activated' && ok()); setTimeout(ok, 4000); });
+  const r = await fetch(HUB + '/v1/push/test', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint, topic }) });
+  if (!r.ok) { const { error } = await r.json().catch(() => ({})); throw new Error(error === 'slow down' ? 'One test a minute. Try again shortly.' : error || 'The test could not be sent.'); }
+}
 export const hasAlert = (topic) => JSON.parse(localStorage.getItem('pql.alerts') || '[]').includes(topic);
 
 /** "On" must be true, not remembered: permission, this browser's subscription and our server's list all have to agree. Resolves true when something was corrected. */

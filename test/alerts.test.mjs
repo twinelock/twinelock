@@ -107,3 +107,14 @@ test('opening the site while the last message is on its way keeps the alerts', a
   push.subscribe(a, w); db.prepare('UPDATE pushtopic SET seen=?, stage=2, warned=?').run(t0 - 200 * D, t0 - 10 * D); await Promise.all([push.tidy(t0), push.tidy(t0)]);
   assert.equal(visit, true); assert.equal(push.seen(a.endpoint, w), true); assert.equal(db.prepare('SELECT COUNT(*) n FROM pushsub').get().n, 1);
 });
+
+test('a test notification goes only to a browser on the list, and once a minute', async () => {
+  const { push, sent, fail } = setup(), w = 'w:' + OWNER, s = sub('t'); push.subscribe(s, w); const n = sent.length, T0 = 1e12;
+  assert.equal(await push.test(s.endpoint, w, { kind: 'test' }, T0), 'sent'); assert.equal(sent.length, n + 1);
+  assert.equal(await push.test(s.endpoint, w, { kind: 'test' }, T0 + 1000), 'wait'); assert.equal(sent.length, n + 1);
+  assert.equal(await push.test(s.endpoint, w, { kind: 'test' }, T0 + 61_000), 'sent');
+  assert.equal(await push.test(sub('u').endpoint, w, { kind: 'test' }, T0), 'off'); // a browser we do not know
+  assert.equal(await push.test(s.endpoint, 'm:' + OWNER, { kind: 'test' }, T0 + 200_000), 'off'); // a topic it never asked for
+  assert.equal(await push.test(undefined, undefined, {}, T0), 'off');
+  fail.add('t'); assert.notEqual(await push.test(s.endpoint, w, { kind: 'test' }, T0 + 300_000), 'sent');
+});

@@ -1,6 +1,6 @@
 # Security
 
-**Twinelock is unaudited.** Do not put real tokens at risk because of it. Deposits in the mainnet vault are locked; the open vault is on testnet and holds test tokens that are worth nothing.
+**Twinelock is unaudited.** Do not put real tokens at risk because of it. The mainnet vault stops at a small limit that everyone shares, 0.01 ETH when it opened on 24 December 2026. The testnet vault holds test tokens that are worth nothing.
 
 ## Reporting a problem
 Use **Security → Report a vulnerability** on this repository. That report is private. Please do not open a public issue for something that could cost people money.

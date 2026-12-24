@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS pushq(id TEXT, endpoint TEXT, topic TEXT, payload TEX
     for (const t of ['pushtopic', 'pushq']) q(`DELETE FROM ${t} WHERE endpoint=? AND topic=?`).run(endpoint, topic);
     q('DELETE FROM pushsub WHERE endpoint=? AND NOT EXISTS (SELECT 1 FROM pushtopic t WHERE t.endpoint=pushsub.endpoint)').run(endpoint);
   }
-  let flushing = false;
+  let flushing = false; const tested = new Map();
   async function flush() {
     if (flushing) return; flushing = true;
     try {
@@ -125,6 +125,14 @@ CREATE TABLE IF NOT EXISTS pushq(id TEXT, endpoint TEXT, topic TEXT, payload TEX
       check(sub, topic, ticket);
       try { await deliverTo(sub, JSON.stringify(payload), 600, 'normal'); return true; }
       catch (e) { log('push', 'confirm failed', e.statusCode ?? ''); return false; }
+    },
+    // "does it reach this phone?": only to a browser that is already on the list for this topic, and at most once a minute
+    async test(endpoint, topic, payload, now = Date.now()) {
+      endpoint = String(endpoint); const row = q('SELECT s.sub FROM pushsub s JOIN pushtopic t ON t.endpoint=s.endpoint WHERE s.endpoint=? AND t.topic=?').get(endpoint, String(topic).toLowerCase());
+      if (!row) return 'off';
+      for (const [k, at] of tested) if (now - at > 60_000) tested.delete(k); if (tested.has(endpoint)) return 'wait'; tested.set(endpoint, now);
+      try { await deliverTo(JSON.parse(row.sub), JSON.stringify(payload), 300, 'high'); return 'sent'; }
+      catch (e) { if (e.statusCode === 404 || e.statusCode === 410) { drop(endpoint); return 'off'; } tested.delete(endpoint); log('push', 'test failed', e.statusCode ?? ''); return 'failed'; }
     },
     // one row per browser, so a browser that is offline is retried alone and nobody hears the same thing twice
     queue(id, topic, payload, { ttl = 86400, urgency = 'normal' } = {}) {

@@ -107,6 +107,11 @@ const server = http.createServer(async (req, res) => {
       if (limited(ip)) return send(429, { error: 'slow down' });
       const b = JSON.parse(await body(req, 3000)); return send(200, { on: push.seen(b.endpoint, b.topic) });
     }
+    if (req.method === 'POST' && a === '/v1/push/test') {
+      if (limited(ip, 5)) return send(429, { error: 'slow down' });
+      const b = JSON.parse(await body(req, 3000)), topic = String(b.topic).toLowerCase(), r = await push.test(b.endpoint, topic, { kind: 'test', url: topic.startsWith('w:') ? '/#check' : topic.startsWith('m:') ? '/mainnet.html' : '/app.html' });
+      return r === 'sent' ? send(204) : send(r === 'wait' ? 429 : r === 'off' ? 404 : 502, { error: { wait: 'One test a minute. Try again shortly.', off: 'Alerts are off for this browser. Turn them on again.', failed: 'Your browser’s notification service did not accept it. Try again.' }[r] });
+    }
     if (req.method === 'POST' && a === '/v1/push/topic') {
       if (limited(ip, 5)) return send(429, { error: 'slow down' });
       const b = JSON.parse(await body(req, 3000)), on = b.on !== false, topic = String(b.topic).toLowerCase();

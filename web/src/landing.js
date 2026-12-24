@@ -409,5 +409,6 @@ ctaIO.observe($('.cta'));
 // whether the mainnet vault takes deposits: read from the contract, never assumed
 { const box = $('#main-open'); if (box) new IntersectionObserver(([e], io) => {
   if (!e.isIntersecting) return; io.disconnect();
+  import('./check.js').then((c) => c.mainInside()).then((v) => { const eth = (x) => (Number(x) / 1e18).toLocaleString('en-US', { maximumFractionDigits: 8 }); $('#main-inside').textContent = `${eth(v.total)} ETH, of ${eth(v.cap)} allowed. The contract holds ${eth(v.held)} ETH, which ${v.held >= v.owed ? 'covers every balance and fee' : 'does not cover every balance and fee'}. Your browser just read this from the chain`; }).catch(() => { $('#main-inside').textContent = 'Could not be read right now. The contract page below shows it'; });
   import('./check.js').then((c) => c.mainOpen()).then((open) => { box.textContent = open ? 'and it takes deposits now, up to a shared limit' : 'and it is closed for deposits right now'; }).catch(() => {});
 }, { rootMargin: '600px' }).observe(box); }
