@@ -42,7 +42,7 @@ Moving tokens out takes two signatures over the same action: your wallet, and an
 | Network | Vault | Deposits |
 |---|---|---|
 | Testnet (46630) | [`0x623B2a3A37111A62E4850EabbcDE31C968Ff5830`](https://explorer.testnet.chain.robinhood.com/address/0x623B2a3A37111A62E4850EabbcDE31C968Ff5830) | open, test tokens only |
-| Mainnet (4663) | [`0xAdBdd810bE813A160234F457cc0a97E8816E9705`](https://robinhoodchain.blockscout.com/address/0xAdBdd810bE813A160234F457cc0a97E8816E9705) | **locked** |
+| Mainnet (4663) | [`0xAdBdd810bE813A160234F457cc0a97E8816E9705`](https://robinhoodchain.blockscout.com/address/0xAdBdd810bE813A160234F457cc0a97E8816E9705) | **small shared limit**, unaudited |
 
 The source of both vaults is verified on the explorers, so you can check that the deployed code is the code in this repository. Verified is not audited: nobody outside has reviewed it. Known risks are in [docs/security.md](docs/security.md); to report one, see [SECURITY.md](SECURITY.md).
 
@@ -50,7 +50,7 @@ The source of both vaults is verified on the explorers, so you can check that th
 | | |
 |---|---|
 | Works now | the wallet check on mainnet, alerts, the signing demo, the vault on testnet |
-| Deployed, not open | the mainnet vault: deposits are locked, and it has never held a real token |
+| Open, very small | the mainnet vault: deposits stop at a limit everyone shares, 0.01 ETH when it opened on 2026-12-24. The site shows the current limit, and zero means closed. Unaudited, so put in only what you can lose |
 | Not there | an outside audit, a token, a track record. The testnet vault has barely been used |
 
 This was built in private and published on 24 December 2026, so the history here starts on that day.
