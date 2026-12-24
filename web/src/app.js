@@ -101,7 +101,7 @@ async function write(functionName, args, over = {}) {
 async function setAddr(a) {
   a = getAddress(a);
   if (S.addr !== a) { S.key = S.E = S.acct = null; S.held = []; S.seen.clear(); S.items = null; S.first = false; S.prevAt = null; S.readAt = 0; $('#since-line').hidden = $('#stale').hidden = true; $('#sheet').hidden = $('#panel').hidden = true; $('#setup').hidden = false; } // never carry one wallet's key or balances over to another
-  S.addr = a;
+  S.addr = a; $('#wallets').replaceChildren();
   localStorage.setItem('pql.addr', a);
   $('#who').replaceChildren(el('span', { class: 'net', text: MAIN ? 'mainnet' : LOCAL ? 'local fork' : 'testnet' }), el('span', { class: 'addr', title: a, text: short(a) }));
   setStep('s-wallet', 'done'); setStep('s-open', 'todo'); $('#rescue').hidden = false; $('#limits').hidden = a !== cfg.guardian; if (a === cfg.guardian) limitNow();
