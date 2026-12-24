@@ -127,3 +127,13 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .bar nav .btn { min-height: 38px; padding: 0 16px; font-size: 14px; color: var(--ink); } .who:empty { display: none; }
 @media (max-width: 760px) { .bar nav { gap: 8px; } .bar nav > a:not(.btn), .bar .who .net { display: none; } .bar nav .menu a { display: block; padding: 12px 14px; border-radius: 8px; font-size: 16px; color: var(--ink); } }
 .tok .ph { display: grid; place-items: center; flex: none; font: 600 10px/1 var(--sans); letter-spacing: 0; color: var(--ink-2); } .tok img { flex: none; object-fit: cover; }
+
+/* where else we are: icons in the top bar, words in the phone menu */
+.soc { display: inline-flex; align-items: center; margin-inline: -4px 0; }
+.top nav .soc a, .bar nav .soc a { display: grid; place-items: center; width: 40px; height: 44px; border-radius: 10px; color: var(--ink); text-decoration: none; transition: background-color .16s ease; }
+.soc svg { width: 18px; height: 18px; fill: currentColor; }
+@media (hover: hover) { .soc a:hover { background: rgba(18,18,20,.07); } }
+.soc a:active { background: rgba(18,18,20,.12); }
+@media (max-width: 760px) { .top nav > .btn { display: none; } .bar nav .soc { display: none; } .top .soc-m { display: none !important; } }
+@media (max-width: 1000px) { .bar nav .soc { display: none; } }
+@media (max-width: 350px) { .top nav .soc a { width: 34px; } .top nav { gap: 4px; } .bar nav > .btn { display: none; } }
