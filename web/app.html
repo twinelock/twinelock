@@ -174,6 +174,7 @@
       <p class="help">If this browser forgets the key, the file is the only copy. Pick the file you just saved, so we both know it is there. It stays on this device.</p>
       <label>Key file <input type="file" id="bk-file" accept=".json,application/json" /></label>
       <label>Or paste the copied text <input type="text" id="bk-text" autocomplete="off" spellcheck="false" /></label>
+      <label id="bk-out-l" hidden>Your key, locked with your password <textarea id="bk-out" rows="4" readonly spellcheck="false"></textarea></label>
       <p class="help" id="bk-err" role="alert"></p>
       <div class="row"><button class="btn btn-ghost" id="bk-again" type="button">Download again</button><button class="btn btn-ghost" id="bk-copy" type="button">Copy as text</button><button class="btn btn-ghost" value="cancel" formnovalidate>Not now</button></div>
     </form>

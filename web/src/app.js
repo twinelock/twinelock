@@ -179,8 +179,8 @@ const SHOWN = (file) => 'pql.shown.' + fileHash(file).slice(2, 18);
 async function ensureSaved(file) {
   if (localStorage.getItem(SHOWN(file))) return;
   navigator.storage?.persist?.().catch(() => {});
-  const dlg = $('#backup'), err = $('#bk-err'), pick = $('#bk-file'), text = $('#bk-text');
-  err.textContent = ''; pick.value = text.value = ''; dlg.returnValue = '';
+  const dlg = $('#backup'), err = $('#bk-err'), pick = $('#bk-file'), text = $('#bk-text'), shown = $('#bk-out'), box = $('#bk-out-l');
+  err.textContent = ''; pick.value = text.value = shown.value = ''; box.hidden = true; dlg.returnValue = '';
   const look = (raw) => {
     let j = null; try { j = JSON.parse(raw); } catch {}
     if (!j || ['pub', 'ct', 'salt', 'iv', 'owner'].some((k) => j[k] !== file[k])) { err.textContent = `That is not the backup of this key. Look for the newest twinelock-${MAIN ? 'mainnet-' : ''}key file.`; return; }
@@ -188,7 +188,8 @@ async function ensureSaved(file) {
   };
   pick.onchange = async () => pick.files[0] && look(await pick.files[0].text()); text.oninput = () => text.value.trim() && look(text.value);
   $('#bk-again').onclick = () => download(file);
-  $('#bk-copy').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(file)); err.textContent = 'Copied. Save it in your password manager, then paste it from there.'; } catch { err.textContent = 'This browser did not allow copying.'; } };
+  // some wallet browsers allow neither downloads nor copying: then the text itself is shown. It is encrypted with the password
+  $('#bk-copy').onclick = async () => { const raw = JSON.stringify(file); try { await navigator.clipboard.writeText(raw); err.textContent = 'Copied. Save it in your password manager, then paste it from there.'; } catch { shown.value = raw; box.hidden = false; shown.focus(); shown.select(); err.textContent = 'This browser did not allow copying. Hold the text above, copy all of it, and save it somewhere safe. Then paste it from there.'; } };
   dlg.showModal();
   if ((await new Promise((res) => dlg.addEventListener('close', () => res(dlg.returnValue), { once: true }))) !== 'ok') throw new Error('Save the key file first. Nothing was changed.');
 }

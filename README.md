@@ -50,7 +50,7 @@ The source of both vaults is verified on the explorers, so you can check that th
 | | |
 |---|---|
 | Works now | the wallet check on mainnet, alerts, the signing demo, the vault on testnet |
-| Open, very small | the mainnet vault: deposits stop at a limit everyone shares, 0.01 ETH when it opened on 2026-12-24. The site shows the current limit, and zero means closed. Unaudited, so put in only what you can lose |
+| Open, very small | the mainnet vault: deposits stop at a limit everyone shares, 0.01 ETH when it opened on 2026-12-24. The site shows the current limit, and zero means closed. Unaudited, so put in only what you can lose. Our own first [deposit](https://robinhoodchain.blockscout.com/tx/0xddd4ca4443bba3ca3535f423050da49ad71d00abc1ad3c01b7517bc6c7d3dc58) and [withdrawal](https://robinhoodchain.blockscout.com/tx/0x3264bd3dc07a921e5da6f557420e55bcd72880aa47f22a15bbc2bdcc172a2f9f) are on the chain |
 | Not there | an outside audit, a token, a track record. The testnet vault has barely been used |
 
 This was built in private and published on 24 December 2026, so the history here starts on that day.

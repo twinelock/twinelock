@@ -291,3 +291,5 @@ input:disabled { background: transparent; color: var(--mute); cursor: not-allowe
 .wallets { padding-left: 28px; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .wallets:empty { display: none; }
 .wallets p { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }
+#bk-out { width: 100%; padding: 10px 14px; border-radius: 6px; border: 1px solid rgba(18,18,20,.2); background: var(--paper); color: inherit; font: 12px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; resize: vertical; user-select: all; -webkit-user-select: all; }
+#bk-out-l[hidden] { display: none; }

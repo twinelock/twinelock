@@ -39,7 +39,7 @@ export function aggregate(pages, max = 60) {
   return { items, copies, pools: seen.size, skipped };
 }
 
-export function createSources({ onError = () => {}, ttl = 300_000, pause = 30_000, gap = 500, get = fetch, store } = {}) {
+export function createSources({ onError = () => {}, ttl = 300_000, pause = 30_000, gap = 3000, get = fetch, store } = {}) {
   const s = { at: 0, tried: 0, items: [], pools: 0, skipped: 0, known: {}, stale: false, busy: null };
   // tokens the wallet check and the alerts cover on top of today's list: the checked ones, then those that were on the list in the last two weeks
   const extra = () => { const on = new Set(s.items.map((t) => t.token.toLowerCase())), was = Object.entries(s.known).filter(([k, t]) => !on.has(k) && !SEEDED.some((x) => x.token.toLowerCase() === k) && t.seen > Date.now() - 14 * DAY).sort((a, b) => b[1].seen - a[1].seen); return [...SEEDED.filter((t) => !on.has(t.token.toLowerCase())).map((t) => ({ ...t, priceUsd: price(t.token) })), ...judge(was.map(([, t]) => ({ ...t, priceUsd: price(t.token) })), s.items)].slice(0, MAX_EXTRA); };
@@ -55,8 +55,9 @@ export function createSources({ onError = () => {}, ttl = 300_000, pause = 30_00
     return r.json();
   };
   // one at a time, asked twice, and otherwise the same page from up to an hour ago: half of the pools must never pass for all of them
+  const rest = () => (s.items.length ? gap : Math.min(gap, 500)); // nobody waits for a refresh behind an answer, so it can be slow and polite; an empty site cannot
   const page = async (n) => {
-    for (let go = 0; ; go++) try { const j = await load(n); kept.set(n, { j, at: Date.now() }); return j; } catch (e) { if (go) { const k = kept.get(n); if (k && k.at > Date.now() - HOUR) return k.j; throw e; } await new Promise((ok) => setTimeout(ok, gap * 6)); }
+    for (let go = 0; ; go++) try { const j = await load(n); kept.set(n, { j, at: Date.now() }); return j; } catch (e) { if (go) { const k = kept.get(n); if (k && k.at > Date.now() - HOUR) return k.j; throw e; } await new Promise((ok) => setTimeout(ok, rest() * 6)); }
   };
   return async function sources() {
     if (s.busy) return s.items.length ? s : s.busy; // refresh behind the answer we already have
@@ -65,7 +66,7 @@ export function createSources({ onError = () => {}, ttl = 300_000, pause = 30_00
     s.busy = (async () => {
       try {
         let whole = true; const pages = [await page(1)]; // the first page must load; a missing later one only shortens the list
-        for (let n = 2; n <= PAGES; n++) { await new Promise((ok) => setTimeout(ok, gap)); try { pages.push(await page(n)); } catch (e) { whole = false; onError(e); } }
+        for (let n = 2; n <= PAGES; n++) { await new Promise((ok) => setTimeout(ok, rest())); try { pages.push(await page(n)); } catch (e) { whole = false; onError(e); } }
         const { items, copies, pools, skipped } = aggregate(pages);
         if (!items.length) throw new Error('gecko empty');
         // a refused page must not make tokens vanish: what it would have said is taken from the last list
