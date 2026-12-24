@@ -34,7 +34,7 @@ The guardian and the fee address were fixed when each vault was deployed. Both a
 - Some tokens give Permit2 permission to every address in their own code. Those cannot be closed, and are shown only to people who hold the token.
 
 ## Not tested yet
-With real money and a real wallet we have deposited ETH and withdrawn part of it on mainnet, and nothing else: no deposit of a token other than ETH, no send inside the vault, no key replacement. Those pass on a copy of mainnet, against the deployed contract. Notifications on real phones and Safari are untested too.
+With real money and a real wallet we have deposited ETH and withdrawn part of it on mainnet, and nothing else: no deposit of a token other than ETH, no send inside the vault, no key replacement. Those pass on a copy of mainnet, against the deployed contract. A notification from the site has reached one real Android phone. A real wallet event on a phone, iPhones and Safari are untested.
 
 ## Are the tests any good?
 `scripts/mutate-vault.mjs` breaks the contract in 51 ways, one at a time: it drops a check, bends a comparison, forgets a fee. A test has to fail each time. The first run, on 24 December 2026, found 11 changes our tests did not notice, among them the check that nobody spends more than their own balance. The contract was right in all 11; the tests were not looking. Now all 51 are caught.
