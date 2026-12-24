@@ -1,0 +1,23 @@
+# Twinelock
+
+> A wallet check and a two-key vault on Robinhood Chain. Unaudited. Not affiliated with Robinhood. First published on 24 December 2026.
+
+## What works
+- Wallet check: paste an address, no wallet needed. It lists which contracts can still take tokens. The reading happens in the browser, straight from the chain.
+- Alerts: a browser notification when a listed token leaves a wallet or a new contract gets permission.
+- Two-key demo: signs with a throwaway wallet key and a throwaway ML-DSA-87 key in the browser, no wallet needed. https://twinelock.cloud/#demo
+- Vault on testnet (chain 46630), test tokens only: https://twinelock.cloud/app.html
+- Vault on mainnet (chain 4663): https://twinelock.cloud/mainnet.html. Deposits stop at a limit that everyone shares, 0.01 ETH on 24 December 2026. It can be set to zero. The current number is `cap(address)` on the contract; the zero address means ETH.
+
+## Check it yourself
+- Mainnet vault: 0xAdBdd810bE813A160234F457cc0a97E8816E9705, signature checker 0x3609449A6D7Fab671493e5e23660515f1Ecab884. Source verified on https://robinhoodchain.blockscout.com
+- First mainnet deposit, ours: https://robinhoodchain.blockscout.com/tx/0xddd4ca4443bba3ca3535f423050da49ad71d00abc1ad3c01b7517bc6c7d3dc58
+- First mainnet withdrawal signed with both keys, ours: https://robinhoodchain.blockscout.com/tx/0x3264bd3dc07a921e5da6f557420e55bcd72880aa47f22a15bbc2bdcc172a2f9f
+- Source and tests: https://github.com/twinelock/twinelock
+- Command line: `npx twinelock 0xYourAddress`
+
+## What is missing
+- No outside audit, hardly any users, no token.
+- One wallet sets the deposit limit and receives the 0.25% withdrawal fee. It cannot move, freeze or delay what is inside.
+- An issuer that can freeze or burn its token can do so inside the vault too.
+- The wallet check does not cover NFTs, quieter tokens or rarely used contracts.

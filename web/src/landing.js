@@ -98,12 +98,14 @@ if (prevVisit) {
 }
 
 // ---------- check a wallet ----------
+const OURS = '0xA08Ee0F69Db7f6D2C6428B27bb65685f6d4F142b'; let sample = false;
+$('#try-ours').addEventListener('click', () => { sample = true; $('#hero-in').value = OURS; $('#hero-check').requestSubmit(); });
 $('#check-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const inp = $('#check-in'), value = inp.value.trim(), help = $('#check-help'), b = e.currentTarget.querySelector('button'), l = b.querySelector('.lbl');
-  const mine = ++checkNo; $('#check-out').hidden = true; $('#check-out').replaceChildren(); // never one wallet's answer under another wallet's address
+  const mine = ++checkNo, eg = sample; sample = false; $('#check-out').hidden = true; $('#check-out').replaceChildren(); // never one wallet's answer under another wallet's address
   help.dataset.said ??= help.textContent; help.className = 'help'; help.textContent = help.dataset.said; inp.removeAttribute('aria-invalid'); b.dataset.state = 'loading'; b.disabled = true; l.textContent = 'Reading the chain';
-  try { const [{ check }, src] = await Promise.all([import('./check.js'), list()]); if (mine !== checkNo) return; await check(value, [...src.items, ...(src.extra ?? [])], $('#check-out'), () => mine === checkNo); }
+  try { const [{ check }, src] = await Promise.all([import('./check.js'), list()]); if (mine !== checkNo) return; await check(value, [...src.items, ...(src.extra ?? [])], $('#check-out'), () => mine === checkNo, eg); }
   catch (err) { if (mine !== checkNo) return; help.className = 'help err'; if (err.input) inp.setAttribute('aria-invalid', 'true');
     help.textContent = err.input || err.plain ? err.message : err.shortMessage ? 'Robinhood Chain did not answer in time. Try again in a moment.' : /slow down/.test(err.message) ? 'Too many checks in a short time. Wait a minute and try again.' : /module|import/i.test(err.message) ? 'This page is out of date. Reload it and try again.' : 'We could not reach our server for the list of tokens and apps. Check your connection and try again.'; }
   if (mine !== checkNo) return;

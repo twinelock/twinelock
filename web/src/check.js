@@ -101,19 +101,19 @@ function render(box, owner, r) {
     r.open.length && !wallets().length ? el('p', { class: 'small' }, ...(PHONE ? ['To close one, open this page inside your wallet app: ', el('a', { class: 'link', href: 'https://link.metamask.io/dapp/twinelock.cloud', rel: 'noopener', text: 'open in MetaMask' }), ', or type twinelock.cloud into your wallet’s own browser.'] : ['To close one here, open this page in the browser that has your wallet.'])) : null,
     r.hidden ? el('p', { class: 'small mute', text: `Not listed: ${plural(r.hidden, 'permission')} written into tokens for everyone, in tokens this wallet does not hold. You did not grant them and cannot close them.` }) : null,
     v.permit2 ? el('details', { class: 'ck-p2' }, el('summary', { text: 'What is Permit2?' }), el('p', { text: 'A shared approval contract that Uniswap and other swap apps use. Seeing it here is normal. It cannot move tokens by itself: it needs a signature from you, or an app you already allowed inside it. The ones we found are marked “through Permit2”.' }), el('p', { text: 'So the risk is in what you sign. Do not sign a request from a site you do not know. Closing Permit2 for a token stops both ways, and the next swap that needs it asks you again.' })) : null,
-    watchRow(owner),
+    ...(r.sample ? [] : [watchRow(owner)]),
     el('p', { class: 'small', text: r.contract ? 'This address is a smart account, so its own rules decide who can sign.' : r.nonce ? 'Its public key is already on the chain, because this wallet has sent a transaction. That is normal, and it is the part a future quantum computer would start from.' : 'This wallet has not sent a transaction here, so its public key is not visible on this chain.' }),
     el('p', { class: 'small mute', text: `Checked ${r.tokensChecked} tokens, the busiest ones and the stock tokens we know, against the ${r.spendersChecked} contracts most often approved${r.deepTokens ? `, and ${r.deepTokens === 1 ? 'the token' : `${r.deepTokens} tokens`} this wallet holds against ${r.wideChecked}` : ''}${r.failed ? `; ${plural(r.failed, 'question')} got no usable answer` : ''}. NFTs, quieter tokens and rarer contracts are not covered, so this is not a clean bill of health.` }),
-    el('p', { class: 'small' }, 'This result is remembered on this device only, so your next visit shows what is new. ', el('button', { class: 'link linkbtn', type: 'button', text: 'Forget it', onclick: async (e) => { const t = e.currentTarget.parentElement, w = 'w:' + owner.toLowerCase(); if (hasAlert(w)) { try { await alertTopic(w, false); } catch { t.append(' Turn alerts off first: our server did not answer.'); return; } box.querySelector('.ck-watch')?.remove(); } localStorage.removeItem(KEY); t.textContent = 'Forgotten.'; } }))].filter(Boolean));
+    r.sample ? el('p', { class: 'small', text: 'This is our own wallet, the one that sets the deposit limit. It is an example, so this device does not remember it.' }) : el('p', { class: 'small' }, 'This result is remembered on this device only, so your next visit shows what is new. ', el('button', { class: 'link linkbtn', type: 'button', text: 'Forget it', onclick: async (e) => { const t = e.currentTarget.parentElement, w = 'w:' + owner.toLowerCase(); if (hasAlert(w)) { try { await alertTopic(w, false); } catch { t.append(' Turn alerts off first: our server did not answer.'); return; } box.querySelector('.ck-watch')?.remove(); } localStorage.removeItem(KEY); t.textContent = 'Forgotten.'; } }))].filter(Boolean));
   box.hidden = false;
 }
-export async function check(value, sources, box, current = () => true) {
+export async function check(value, sources, box, current = () => true, sample = false) {
   const bad = (m) => Object.assign(new Error(m), { input: true });
   if (!isAddress(value, { strict: false })) throw bad('That is not a wallet address. It starts with 0x and has 42 characters.');
   if (!isAddress(value)) throw bad('One of the characters is wrong. Copy the address again.');
   const owner = getAddress(value), r = await run(owner, sources); if (!current()) return r;
-  if (!r.missing) localStorage.setItem(KEY, JSON.stringify({ address: owner, at: Date.now(), open: r.open.map(idOf), total: r.total, delegate: r.delegate?.address ?? null, asked: r.asked }));
-  render(box, owner, r); track('check_wallet'); return r;
+  if (!r.missing && !sample) localStorage.setItem(KEY, JSON.stringify({ address: owner, at: Date.now(), open: r.open.map(idOf), total: r.total, delegate: r.delegate?.address ?? null, asked: r.asked }));
+  r.sample = sample; render(box, owner, r); track('check_wallet'); return r;
 }
 
 /** does the mainnet vault take any token right now? */

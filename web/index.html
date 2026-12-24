@@ -52,9 +52,9 @@
     <div class="hero-dock wrap">
       <form class="hero-check" id="hero-check" novalidate>
         <label for="hero-in">Check a wallet address</label>
-        <div class="check-row"><input type="text" id="hero-in" placeholder="0x…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60" aria-describedby="hero-help" /><button class="btn btn-primary" type="submit"><span class="lbl">Check</span></button></div>
+        <div class="check-row"><input type="text" id="hero-in" placeholder="0x… wallet address" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60" aria-describedby="hero-help" /><button class="btn btn-primary" type="submit"><span class="lbl">Check</span></button></div>
         <p class="help" id="hero-help" role="status">Reading only. Nothing to connect or sign.</p>
-        <p class="hero-alt"><button class="link linkbtn use-wallet" type="button" hidden>Use my wallet’s address</button><a class="link" href="#demo">Try the two-key demo</a></p>
+        <p class="hero-alt"><button class="link linkbtn use-wallet" type="button" hidden>Use my wallet’s address</button><button class="link linkbtn" id="try-ours" type="button">Check our own wallet</button><a class="link" href="#demo">Try the two-key demo</a></p>
       </form>
       <div class="hero-demo" id="demo" hidden>
       <div class="proof" id="demo-line" aria-live="polite">
@@ -88,7 +88,7 @@
       <div>
         <form id="check-form" novalidate>
           <label for="check-in">Wallet address</label>
-          <div class="check-row"><input type="text" id="check-in" placeholder="0x…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60" aria-describedby="check-help" /><button class="btn btn-primary" type="submit"><span class="lbl">Check</span></button></div>
+          <div class="check-row"><input type="text" id="check-in" placeholder="0x… wallet address" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60" aria-describedby="check-help" /><button class="btn btn-primary" type="submit"><span class="lbl">Check</span></button></div>
           <p class="help" id="check-help" role="status">Reading only: nothing to connect or sign. Your browser asks Robinhood Chain directly, or PublicNode if it does not answer, so we do not receive the address unless you turn on alerts.</p>
         </form>
         <div class="ck-ex" id="check-ex">
@@ -163,7 +163,7 @@
     <div class="wrap proof-grid">
       <div>
         <h2 id="h-proof">What works today, and what doesn’t yet.</h2>
-        <p class="lede"><!--live-->You can open a vault on Robinhood Chain testnet, deposit test tokens, send and withdraw them. <!--nomain-->Real tokens are not accepted anywhere yet.<!--/nomain--><!--main There is also a mainnet vault for real tokens. It is unaudited, <b id="main-open">and deposits are closed until its page says otherwise</b>. <a class="link" href="./mainnet.html">Open the mainnet vault</a>. /main--><!--/live--><!--preview The wallet check and the two-key demo work now. The vault has passed our tests on a copy of Robinhood Chain testnet and is not open to the public yet, so this site cannot take a deposit. /preview--></p>
+        <p class="lede"><!--live-->You can open a vault on Robinhood Chain testnet, deposit test tokens, send and withdraw them. <!--nomain-->Real tokens are not accepted anywhere yet.<!--/nomain--><!--main There is also a mainnet vault for real tokens. It is unaudited, <b id="main-open">and deposits stop at a small limit that everyone shares</b>. <a class="link" href="./mainnet.html">Open the mainnet vault</a>. /main--><!--/live--><!--preview The wallet check and the two-key demo work now. The vault has passed our tests on a copy of Robinhood Chain testnet and is not open to the public yet, so this site cannot take a deposit. /preview--></p>
         <p class="honest" id="honest"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>Not audited. The contract and the signature checker inside it passed our own tests, not an outside audit.<!--nomain--> That comes before any real token.<!--/nomain--><!--main  Do not put in more than you can lose. /main--></span></p>
         <p class="honest"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>A second key does not help against the token itself. If an issuer can freeze or burn its token, it can do so in the vault too. Stock tokens work this way.</span></p>
       </div>
@@ -174,6 +174,7 @@
           <div><dt>We cannot</dt><dd>Move, freeze or delay what is inside, or change the contract</dd></div>
           <div><dt>Second key</dt><dd>ML-DSA-87, NIST FIPS 204, the strongest of its three levels</dd></div>
           <div><dt>Tests</dt><dd>27 on the vault contract, 6 end to end with real keys on a testnet fork, 21 signatures, valid and broken. <a class="link" href="https://github.com/twinelock/twinelock#run-it-locally" target="_blank" rel="noopener">Run them yourself</a></dd></div>
+          <!--main <div><dt>On mainnet</dt><dd>The first <a class="link" href="https://robinhoodchain.blockscout.com/tx/0xddd4ca4443bba3ca3535f423050da49ad71d00abc1ad3c01b7517bc6c7d3dc58" target="_blank" rel="noopener">deposit</a> and the first <a class="link" href="https://robinhoodchain.blockscout.com/tx/0x3264bd3dc07a921e5da6f557420e55bcd72880aa47f22a15bbc2bdcc172a2f9f" target="_blank" rel="noopener">withdrawal signed with both keys</a>, on 24 December 2026. Both were ours</dd></div> /main-->
           <div><dt>Track record</dt><dd>None yet. First published on 24 December 2026, with hardly any users so far</dd></div>
           <div><dt>Source code</dt><dd><a class="link" href="https://github.com/twinelock/twinelock" target="_blank" rel="noopener">GitHub</a>, open under MIT. The wallet check is also <a class="link" href="https://www.npmjs.com/package/twinelock" target="_blank" rel="noopener">on npm</a></dd></div>
           <div><dt>Contract</dt><dd id="f-addr"><!--live-->—<!--/live--><!--preview Not deployed yet /preview--></dd></div>
