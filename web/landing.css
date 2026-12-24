@@ -638,3 +638,9 @@ details p { padding: 0 0 20px; color: var(--ink-2); max-width: 620px; }
 .markets-table .tok .ph { background: linear-gradient(135deg, hsl(var(--h, 260) 42% 90%), hsl(var(--h, 260) 34% 78%)); box-shadow: inset 0 0 0 1px rgba(18,18,20,.08); color: var(--ink); }
 .markets-table .tok .ph.stock { background: var(--ink); color: #f4f2ee; box-shadow: none; }
 .markets-table .tok .ph.eth { background: #dfe1ee; color: #343a63; }
+
+/* token address under the check */
+.hero-ca { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; margin: 0; font-size: 14px; color: var(--mute); }
+.hero-ca b { color: var(--ink); font-weight: 600; } .hero-ca a { font-family: var(--mono, ui-monospace, monospace); font-size: 13px; }
+.hero-ca a, .hero-ca button { display: inline-flex; align-items: center; min-height: 32px; } .ca-short { display: none; }
+@media (max-width: 520px) { .ca-full { display: none; } .ca-short { display: inline; } .hero-ca a, .hero-ca button { min-height: 44px; } }

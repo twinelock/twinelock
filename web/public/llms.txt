@@ -15,9 +15,10 @@
 - First mainnet withdrawal signed with both keys, ours: https://robinhoodchain.blockscout.com/tx/0x3264bd3dc07a921e5da6f557420e55bcd72880aa47f22a15bbc2bdcc172a2f9f
 - Source and tests: https://github.com/twinelock/twinelock
 - Command line: `npx twinelock 0xYourAddress`
+- Token: $TWINE, 0x37CEbD8d605CC89ECeB5F69635Dd8a1F395FDB9b on Robinhood Chain. Launched 24 December 2026 with a 2% tax on trades. Nothing here needs it.
 
 ## What is missing
-- No outside audit, hardly any users, no token.
+- No outside audit, hardly any users.
 - One wallet sets the deposit limit and receives the 0.25% withdrawal fee. It cannot move, freeze or delay what is inside.
 - An issuer that can freeze or burn its token can do so inside the vault too.
 - The wallet check does not cover NFTs, quieter tokens or rarely used contracts.

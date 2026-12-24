@@ -244,6 +244,7 @@ function watchBtn(m) {
 sourcesP.then((src) => { for (const m of src.items) { const k = m.token.toLowerCase(); if (watch[k]) watch[k].vol = m.volume24hUsd; } addEventListener('pagehide', () => localStorage.setItem('pql.watch', JSON.stringify(watch))); });
 // the spoken label always starts with the visible word, also while it says "Copied"
 function copyBtn(b, value, what) { const say = (t) => { b.textContent = t; b.setAttribute('aria-label', `${t}: ${what}`); }; say('Copy'); b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(value); say('Copied'); } catch { say('Copy failed'); } setTimeout(() => say('Copy'), 1600); }); }
+{ const b = $('#ca-copy'); if (b) copyBtn(b, b.dataset.ca, 'the $TWINE contract address'); }
 // what a pressed token opens: the whole address to copy, its price, and where to read more
 const price = (v) => (v == null ? 'no live price' : '$' + (v >= 1 ? v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v.toLocaleString('en-US', { maximumSignificantDigits: 4, maximumFractionDigits: 18 })));
 function tokenInfo(m, id) {
