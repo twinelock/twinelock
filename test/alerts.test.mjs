@@ -26,7 +26,7 @@ test('key replacement: told late, told again, over only when the chain logs it',
 });
 test('wallet alerts: real tokens only, no zero amounts, one per transaction, nothing lost on an outage', async () => {
   const { push, sent, db } = setup(), T = '0x' + '33'.repeat(20), T2 = '0x' + '44'.repeat(20), pad = (a) => '0x' + a.slice(2).padStart(64, '0'), A = '0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925', X = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', L = (t, tx, v) => ({ address: T, topics: [t, pad(OWNER), pad(VAULT)], data: '0x' + v.toString(16).padStart(64, '0'), transactionHash: tx });
-  push.subscribe(sub('a'), 'w:' + OWNER); logs = []; const w = createWatch({ db, push, rpc, every: 1e9, log: quiet, tokens: async () => [{ token: T, symbol: 'NVDA' }, { token: T2, symbol: 'SPY' }, { token: '0x' + '00'.repeat(20), symbol: 'ETH' }] }); await w.ready;
+  push.subscribe(sub('a'), 'w:' + OWNER); logs = []; const w = createWatch({ waits: [], db, push, rpc, every: 1e9, log: quiet, tokens: async () => [{ token: T, symbol: 'NVDA' }, { token: T2, symbol: 'SPY' }, { token: '0x' + '00'.repeat(20), symbol: 'ETH' }] }); await w.ready;
   const again = async () => { db.exec("UPDATE wmeta SET v=100"); await w.step(); await push.flush(); }; asked.length = 0;
   logs = [L(A, '0x1', 5), L(A, '0x2', 0), L(X, '0x3', 0), L(A, '0x4', 5), L(X, '0x4', 5)]; bad = 'Too Many Requests'; await again(); assert.equal(db.prepare('SELECT v FROM wmeta').get().v, 100); // an outage: read again
   bad = 'logs are down'; await again(); assert.equal(db.prepare('SELECT v FROM wmeta').get().v, 100); assert.equal(db.prepare('SELECT COUNT(*) n FROM wheavy').get().n, 0); // every question refused: also an outage
@@ -50,7 +50,7 @@ test('an alert address that two URL parsers read differently is refused', () => 
 
 test('a permission handed out inside Permit2 is told once, only for tokens on the list, and turning alerts off leaves no address behind', async () => {
   const { push, sent, db } = setup(), T = '0x' + '33'.repeat(20), pad = (a) => '0x' + a.slice(2).padStart(64, '0'), P = '0xda9fa7c1b00402c17d0161b249b1ab8bbec047c5a52207b9c112deffd817036b', bad20 = '0x' + '66'.repeat(20), L = (tx, token, amount) => ({ address: PERMIT2, topics: [P, pad(OWNER), pad(token), pad(bad20)], data: '0x' + amount.toString(16).padStart(64, '0') + 'ff'.padStart(64, '0'), transactionHash: tx });
-  bad = false; push.subscribe(sub('a'), 'w:' + OWNER); logs = []; const w = createWatch({ db, push, rpc, every: 1e9, log: quiet, tokens: async () => [{ token: T, symbol: 'NVDA' }] }); await w.ready;
+  bad = false; push.subscribe(sub('a'), 'w:' + OWNER); logs = []; const w = createWatch({ waits: [], db, push, rpc, every: 1e9, log: quiet, tokens: async () => [{ token: T, symbol: 'NVDA' }] }); await w.ready;
   logs = [L('0x1', T, 5), L('0x2', T, 5), L('0x3', '0x' + '55'.repeat(20), 5), L('0x4', T, 0)]; db.exec('UPDATE wmeta SET v=100'); await w.step(); await push.flush();
   assert.deepEqual(sent.map((x) => [x[1], x[3]]), [['permit', 'NVDA']]); assert.ok(db.prepare('SELECT COUNT(*) n FROM wday').get().n > 0);
   push.subscribe(sub('a'), 'w:' + OWNER, false); w.forget(OWNER); assert.equal(db.prepare('SELECT COUNT(*) n FROM wday').get().n, 0);
@@ -59,12 +59,12 @@ test('one browser cannot take every watch place', () => { const { push } = setup
 
 test('a known Permit2 spender does not hide a new one beside it, and a raised amount is told again', async () => {
   const { push, sent, db } = setup(), T = '0x' + '33'.repeat(20), pad = (a) => '0x' + a.slice(2).padStart(64, '0'), P = '0xda9fa7c1b00402c17d0161b249b1ab8bbec047c5a52207b9c112deffd817036b', K = '0x' + '66'.repeat(20), N = '0x' + '77'.repeat(20), L = (tx, who, amount) => ({ address: PERMIT2, topics: [P, pad(OWNER), pad(T), pad(who)], data: '0x' + amount.toString(16).padStart(64, '0') + 'ff'.padStart(64, '0'), transactionHash: tx });
-  bad = false; push.subscribe(sub('a'), 'w:' + OWNER); logs = []; const w = createWatch({ db, push, rpc, every: 1e9, log: quiet, tokens: async () => [{ token: T, symbol: 'NVDA' }] }); await w.ready;
+  bad = false; push.subscribe(sub('a'), 'w:' + OWNER); logs = []; const w = createWatch({ waits: [], db, push, rpc, every: 1e9, log: quiet, tokens: async () => [{ token: T, symbol: 'NVDA' }] }); await w.ready;
   const go = async (l) => { sent.length = 0; logs = l; db.exec('UPDATE wmeta SET v=100'); await w.step(); await push.flush(); return sent.length; };
   assert.equal(await go([L('0x1', K, 100)]), 1); assert.equal(await go([L('0x2', K, 100)]), 0); assert.equal(await go([L('0x3', K, 100), L('0x3', N, 100)]), 1); assert.equal(await go([L('0x4', K, 100000)]), 1);
 });
 test('turning alerts off takes no patterns: one caller cannot clear what belongs to others', async () => {
-  const { push, db } = setup(); logs = []; const w = createWatch({ db, push, rpc, every: 1e9, log: quiet, tokens: async () => [] }); await w.ready; db.prepare('INSERT INTO wday VALUES(?,?,1)').run(OWNER + ':x', '2099-01-01');
+  const { push, db } = setup(); logs = []; const w = createWatch({ waits: [], db, push, rpc, every: 1e9, log: quiet, tokens: async () => [] }); await w.ready; db.prepare('INSERT INTO wday VALUES(?,?,1)').run(OWNER + ':x', '2099-01-01');
   assert.throws(() => push.subscribe({ endpoint: 'x' }, 'w:%', false), /bad topic/); w.forget('%'); assert.equal(db.prepare('SELECT COUNT(*) n FROM wday').get().n, 1);
   const s = sub('b'); s.endpoint += '#1'; assert.throws(() => push.subscribe(s, 'w:' + OWNER), /bad subscription/);
 });
@@ -72,7 +72,7 @@ test('turning alerts off takes no patterns: one caller cannot clear what belongs
 test('a new Permit2 spender is told even when tokens leave in the same transaction', async () => {
   const { push, sent, db } = setup(), T = '0x' + '33'.repeat(20), pad = (a) => '0x' + a.slice(2).padStart(64, '0'), N = '0x' + '77'.repeat(20), w64 = (n) => n.toString(16).padStart(64, '0');
   const both = (tx) => [{ address: PERMIT2, topics: ['0xda9fa7c1b00402c17d0161b249b1ab8bbec047c5a52207b9c112deffd817036b', pad(OWNER), pad(T), pad(N)], data: '0x' + w64(100) + w64(255), transactionHash: tx }, { address: T, topics: ['0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', pad(OWNER), pad(N)], data: '0x' + w64(5), transactionHash: tx }];
-  bad = false; push.subscribe(sub('a'), 'w:' + OWNER); logs = []; const w = createWatch({ db, push, rpc, every: 1e9, log: quiet, tokens: async () => [{ token: T, symbol: 'NVDA' }] }); await w.ready;
+  bad = false; push.subscribe(sub('a'), 'w:' + OWNER); logs = []; const w = createWatch({ waits: [], db, push, rpc, every: 1e9, log: quiet, tokens: async () => [{ token: T, symbol: 'NVDA' }] }); await w.ready;
   const go = async (l) => { sent.length = 0; logs = l; db.exec('UPDATE wmeta SET v=100'); await w.step(); await push.flush(); return sent.map((x) => x[1]).sort(); };
   assert.deepEqual(await go(both('0x1')), ['left', 'permit']); assert.deepEqual(await go(both('0x2')), ['left']);
 });
@@ -83,7 +83,7 @@ test('one browser, one spelling: escapes and extra queries are refused', () => {
 test('a plain permission is told beside a transfer too, once per spender', async () => {
   const { push, sent, db } = setup(), T = '0x' + '33'.repeat(20), pad = (a) => '0x' + a.slice(2).padStart(64, '0'), N = '0x' + '77'.repeat(20), M = '0x' + '78'.repeat(20), w64 = (n) => '0x' + n.toString(16).padStart(64, '0');
   const both = (tx, who, n) => [{ address: T, topics: ['0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925', pad(OWNER), pad(who)], data: w64(n), transactionHash: tx }, { address: T, topics: ['0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', pad(OWNER), pad(who)], data: w64(5), transactionHash: tx }];
-  bad = false; push.subscribe(sub('a'), 'w:' + OWNER); logs = []; const w = createWatch({ db, push, rpc, every: 1e9, log: quiet, tokens: async () => [{ token: T, symbol: 'NVDA' }] }); await w.ready;
+  bad = false; push.subscribe(sub('a'), 'w:' + OWNER); logs = []; const w = createWatch({ waits: [], db, push, rpc, every: 1e9, log: quiet, tokens: async () => [{ token: T, symbol: 'NVDA' }] }); await w.ready;
   const go = async (l) => { sent.length = 0; logs = l; db.exec('UPDATE wmeta SET v=100'); await w.step(); await push.flush(); return sent.map((x) => x[1]).sort(); };
   assert.deepEqual(await go(both('0x1', N, 100)), ['left', 'permit']); assert.deepEqual(await go(both('0x2', N, 95)), ['left']); assert.deepEqual(await go(both('0x3', M, 100)), ['left', 'permit']);
 });

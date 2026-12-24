@@ -8,9 +8,9 @@ const SPAN = 9000n, OVERLAP = 300n, DAY = 864e5; // re-read a little every time:
 
 const TOKENS = { mainnet: [{ token: '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168', symbol: 'USDG', name: 'Global Dollar', decimals: 6 }, { token: '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73', symbol: 'WETH', name: 'Wrapped Ether', decimals: 18 }] };
 // topic and page: the mainnet vault keeps its own database, alerts and page, so the two networks never mix
-export function createVault({ db, file, push, log = console.error, every = 6000, topic = 'a:', page = '/app.html' }) {
+export function createVault({ db, file, push, log = console.error, every = 12_000, topic = 'a:', page = '/app.html' }) {
   const D = JSON.parse(readFileSync(file, 'utf8'));
-  const pub = createPublicClient({ transport: http(D.rpc, { timeout: 12_000, retryCount: 2 }) });
+  const pub = createPublicClient({ transport: http(D.rpc, { timeout: 12_000, retryCount: 4, retryDelay: 800 }) });
   db.exec(`CREATE TABLE IF NOT EXISTS vact(id TEXT PRIMARY KEY, block INTEGER, logi INTEGER, at INTEGER, tx TEXT, kind TEXT, owner TEXT, other TEXT, token TEXT, amount TEXT, info TEXT);
 CREATE INDEX IF NOT EXISTS vact_owner ON vact(owner); CREATE INDEX IF NOT EXISTS vact_other ON vact(other);
 CREATE TABLE IF NOT EXISTS vmeta(k TEXT PRIMARY KEY, v TEXT);

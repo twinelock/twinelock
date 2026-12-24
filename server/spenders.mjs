@@ -1,6 +1,7 @@
 // Which contracts Robinhood Chain wallets most often allow to move their tokens. Sampled from public Approval events; no wallet address is kept.
 import { getAddress } from 'viem';
 import SEED from './spenders-seed.json' with { type: 'json' }; // our own sample of 2026-12-22, so a new server can answer before its first sample
+import { createCall } from './rpc.mjs';
 const RPC = 'https://rpc.mainnet.chain.robinhood.com', APPROVAL = '0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925';
 // Permit2 keeps a list of its own: those spenders never show up in a token's Approval events
 const PERMIT2 = '0x000000000022d473030f116ddee9f6b43ac78ba3', P2 = ['0xda9fa7c1b00402c17d0161b249b1ab8bbec047c5a52207b9c112deffd817036b', '0xc6a377bfc4eb120024a8ac08eef205be16b817020812c73223e81d1bdb9708ec'];
@@ -25,13 +26,13 @@ export function tally(logs, on) {
 }
 const BUDGET = 48; // requests for one window
 export const TOPICS = [[APPROVAL, ...P2]];
-export function createSpenders({ db, log = console.error, tokens, rpc: url = RPC, names = 'https://sourcify.dev/server/v2/contract/4663/', max = 40, tail = 60_000, fill = 120_000 }) {
+export function createSpenders({ db, log = console.error, tokens, rpc: url = RPC, names = 'https://sourcify.dev/server/v2/contract/4663/', max = 40, tail = 60_000, fill = 120_000, waits }) {
   db.exec('CREATE TABLE IF NOT EXISTS spender(a TEXT PRIMARY KEY, n INTEGER, at INTEGER, name TEXT); CREATE TABLE IF NOT EXISTS smeta(k TEXT PRIMARY KEY, v INTEGER);');
   const q = (s) => db.prepare(s), hx = (n) => '0x' + Math.max(0, n).toString(16), get = (k) => q('SELECT v FROM smeta WHERE k=?').get(k)?.v, put = (k, v) => q('INSERT INTO smeta VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, v);
   const many = (f) => { db.exec('BEGIN'); try { f(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } };
   // a newer sample of ours replaces the older counts once
   if (get('seed') !== SEED.length) { many(() => { q('UPDATE spender SET n=1').run(); for (const [a, n] of SEED) q('INSERT INTO spender VALUES(?,?,0,NULL) ON CONFLICT(a) DO UPDATE SET n=excluded.n').run(a, n); }); put('seed', SEED.length); }
-  const rpc = async (method, params) => { const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(20_000) }); const j = await r.json(); if (j.error || !r.ok) throw new Error(j.error?.message?.slice(0, 120) ?? 'rpc ' + r.status); return j.result; };
+  const rpc = createCall(url, { waits, timeout: 20_000 });
   // a page with too many events is read in halves, so one busy minute cannot stop the list from growing
   async function page(from, to, address, left = { n: BUDGET }) {
     if (left.n-- <= 0) { if (!left.said) log('spenders', `blocks ${from} to ${to}: too many events, the rest of this window is skipped`); left.said = true; return []; } // flooding costs a flooder one window, never the list its progress

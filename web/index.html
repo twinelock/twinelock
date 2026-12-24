@@ -32,9 +32,9 @@
   <div class="wrap">
     <a class="brand" href="./"><svg class="logo" viewBox="5 8 90 88" aria-hidden="true"><mask id="tla" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><path fill="#fff" d="M0 0H100V100H0Z"/><path d="M38.5 59C38.5 72 61.5 75 61.5 88" fill="none" stroke="#000" stroke-width="21"/></mask><mask id="tlb" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><path fill="#fff" d="M0 0H100V100H0Z"/><path d="M13 16H24.5A14 14 0 0 1 38.5 30C38.5 43 61.5 46 61.5 59" fill="none" stroke="#000" stroke-width="21"/></mask><path mask="url(#tlb)" d="M87 16H75.5A14 14 0 0 0 61.5 30C61.5 43 38.5 46 38.5 59C38.5 72 61.5 75 61.5 88" fill="none" stroke-linecap="round" stroke="var(--copper)" stroke-width="15"/><path mask="url(#tla)" d="M13 16H24.5A14 14 0 0 1 38.5 30C38.5 43 61.5 46 61.5 59C61.5 72 38.5 75 38.5 88" fill="none" stroke-linecap="round" stroke="currentColor" stroke-width="15"/></svg><span data-brand>Twinelock</span></a>
     <nav aria-label="Main">
-      <a href="#check">Check a wallet</a><a href="#route">How it works</a><a href="#proof">What is ready</a><a href="#faq">FAQ</a>
-      <!--live--><a class="btn btn-ghost" href="./app.html">Open test vault</a><!--/live--><!--preview <a class="btn btn-ghost" href="#demo">Try the demo</a> /preview-->
-      <details class="menu"><summary class="btn btn-ghost">Menu</summary><div><a href="#check">Check a wallet</a><a href="#route">How it works</a><a href="#proof">What is ready</a><a href="#faq">FAQ</a></div></details>
+      <!--live--><a href="./app.html">Test vault</a><!--/live--><!--preview <a href="#demo">Demo</a> /preview--><a href="#route">How it works</a><a href="#proof">What is ready</a><a href="#faq">FAQ</a>
+      <a class="btn btn-ghost" href="#check">Check a wallet</a>
+      <details class="menu"><summary class="btn btn-ghost">Menu</summary><div><!--live--><a href="./app.html">Test vault</a><!--/live--><!--preview <a href="#demo">Demo</a> /preview--><a href="#route">How it works</a><a href="#proof">What is ready</a><a href="#faq">FAQ</a></div></details>
     </nav>
   </div>
 </header>
@@ -46,7 +46,7 @@
     <div class="hero-copy wrap">
       <p class="since" id="since" hidden></p>
       <h1 id="h-hero"><span class="ln"><span>Two keys.</span></span> <span class="ln"><span>One move.</span></span></h1>
-      <p class="lede"><strong>One stolen key can empty a wallet.</strong> Check what yours exposes on Robinhood Chain, get an alert when that changes, and try a vault that needs two.</p>
+      <p class="lede"><strong>See which contracts can still take tokens from your Robinhood Chain wallet.</strong> Get an alert when that changes, and try a vault that needs two keys.</p>
     </div>
     <div class="hero-band"><canvas class="hero-gl" id="braid" aria-hidden="true"></canvas></div>
     <div class="hero-dock wrap">
@@ -209,7 +209,7 @@
         <details><summary>What if my wallet is stolen?</summary><p>The thief cannot move what is in the vault. If you allowed replacement, they could ask for a new second key, and you have 30 days to cancel with yours. The vault shows a warning, and alerts, if you turn them on, usually reach you within minutes.</p></details>
         <details><summary>Does this make my wallet quantum-safe?</summary><p>No. Your wallet still uses the same signature as every other wallet. Only what is in the vault needs the post-quantum key as well.</p></details>
         <details><summary>Where is my second key kept?</summary><p>It is made in your browser, encrypted with your password and saved there and as a file you download. It is never sent to us, and we cannot recover it.</p></details>
-        <details><summary>What do you know about me?</summary><p>No account and no email. The wallet check runs in your browser and the address goes to Robinhood Chain, or to PublicNode, a second public node, when the first does not answer. Not to us. We count page events without IP or wallet addresses. If you turn on wallet alerts, our server keeps that address and your browser’s notification address until you turn them off, or until nobody has opened this site in that browser for 180 days. We remind you before that. Fonts come from Google and token pictures from CoinGecko, so those two see your IP address when the page loads.<!--live--> Vault alerts stay on until you turn them off. The vault app also asks our server for your activity list by address; we do not store who asked.<!--/live--></p></details>
+        <details><summary>What do you know about me?</summary><p>No account and no email. The wallet check runs in your browser and the address goes to Robinhood Chain, or to PublicNode, a second public node, when the first does not answer. Not to us. We count page events without IP or wallet addresses. If you turn on wallet alerts, our server keeps that address and your browser’s notification address until you turn them off, or until nobody has opened this site in that browser for 180 days. We remind you before that. Fonts come from Google and token pictures from CoinGecko, GeckoTerminal and DexScreener, so those see your IP address when they load. What you type in the token search goes to our server, which asks GeckoTerminal, DexScreener or the chain without your IP address.<!--live--> Vault alerts stay on until you turn them off. The vault app also asks our server for your activity list by address; we do not store who asked.<!--/live--></p></details>
       </div>
     </div>
   </section>

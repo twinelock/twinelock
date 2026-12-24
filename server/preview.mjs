@@ -14,6 +14,7 @@ import { createVault } from './vault.mjs';
 import { createPush } from './push.mjs';
 import { createWatch } from './watch.mjs';
 import { createSpenders } from './spenders.mjs';
+import { createFind, createLogos } from './find.mjs';
 import { pathToFileURL } from 'node:url';
 import { resolve, sep } from 'node:path';
 
@@ -48,6 +49,7 @@ const SEC = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referr
 db.exec('CREATE TABLE IF NOT EXISTS keep(k TEXT PRIMARY KEY, v TEXT)');
 const store = { load: () => JSON.parse(q("SELECT v FROM keep WHERE k='sources'").get()?.v ?? 'null'), save: (o) => q("INSERT INTO keep VALUES('sources',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(o)) };
 const sources = createSources({ store, onError: (e) => console.error('sources', e.message) });
+const logos = createLogos({ onError: (e) => console.error('logos', e.message) }), find = createFind({ sources, logos, onError: (e) => console.error('find', e.message) });
 let sourcesAt = null;
 const spenders = createSpenders({ db, tokens: async () => (await sources()).items.map((t) => t.token) });
 
@@ -93,7 +95,11 @@ const server = http.createServer(async (req, res) => {
     if (limited(ip)) return send(429, { error: 'slow down' });
     const a = p.slice(4), day = new Date().toISOString().slice(0, 10);
     if (a === '/v1/health') return send(200, { ok: true, mode: vault ? vault.config.network : 'preview', sourcesAt, chainReadAt: vault?.totals().readAt, mainReadAt: main?.totals().readAt });
-    if (a === '/v1/sources') { const s = await sources(); sourcesAt = s.at || null; return send(200, sourcesBody(s), s.items.length ? 'public, max-age=60' : 'no-store'); }
+    if (a === '/v1/sources') { const s = await sources(); sourcesAt = s.at || null; const all = [...s.items, ...(s.extra ?? [])]; await Promise.race([logos.want(all), new Promise((k) => setTimeout(k, 1500))]); const b = sourcesBody(s); return send(200, { ...b, items: b.items.map(logos.dress), extra: b.extra.map(logos.dress) }, s.items.length ? 'public, max-age=60' : 'no-store'); }
+    if (a === '/v1/find') { // any token on the chain, by name or address
+      if (limited(ip, 3)) return send(429, { error: 'slow down' });
+      try { return send(200, await find(new URL(req.url, 'http://x').searchParams.get('q')), 'public, max-age=120'); } catch (e) { if (!e.busy) console.error('find', e.message); return send(503, { error: 'search is busy, try again in a moment' }, 'no-store'); }
+    }
     if (a === '/v1/spenders') return send(200, { items: spenders(), ...spenders.wide() }, 'public, max-age=300');
     if (!['GET', 'HEAD', 'POST'].includes(req.method)) return send(405, { error: 'method' });
     if (a === '/v1/config') return send(200, vault?.config ?? { network: null }, 'public, max-age=60');

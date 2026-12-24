@@ -1,14 +1,15 @@
 // Wallet alerts: a new permission, or tokens leaving. One request a minute covers every watched wallet. Reads public events only.
 // Only tokens from our own list count, and only non-zero amounts: anyone can make a token, or a zero transfer, that names your address.
+import { createCall } from './rpc.mjs';
 const APPROVAL = '0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925', TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 // Permit2 hands out permissions of its own: once a token trusts Permit2, a new spender there leaves no trace on the token
 export const PERMIT2 = '0x000000000022d473030f116ddee9f6b43ac78ba3';
 const P2_APPROVAL = '0xda9fa7c1b00402c17d0161b249b1ab8bbec047c5a52207b9c112deffd817036b', P2_PERMIT = '0xc6a377bfc4eb120024a8ac08eef205be16b817020812c73223e81d1bdb9708ec';
 export const DAILY = 5; // per wallet, token and kind: a token that floods its own events can only mute itself
-export function createWatch({ db, push, tokens, rpc = 'https://rpc.mainnet.chain.robinhood.com', every = 60_000, log = console.error }) {
+export function createWatch({ db, push, tokens, rpc = 'https://rpc.mainnet.chain.robinhood.com', every = 60_000, log = console.error, waits }) {
   db.exec('CREATE TABLE IF NOT EXISTS wmeta(k TEXT PRIMARY KEY, v INTEGER); CREATE TABLE IF NOT EXISTS wday(who TEXT, day TEXT, n INTEGER, PRIMARY KEY(who, day)); CREATE TABLE IF NOT EXISTS wheavy(who TEXT PRIMARY KEY, next INTEGER, tried INTEGER);');
   const q = (s) => db.prepare(s), hx = (n) => '0x' + n.toString(16), pad = (a) => '0x' + a.slice(2).padStart(64, '0');
-  const call = async (method, params) => { const r = await fetch(rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(15_000) }), j = await r.json(); if (j.error || !r.ok) throw Object.assign(new Error(j.error?.message?.slice(0, 120) ?? 'rpc ' + r.status), { refused: r.ok && !/too many requests|rate limit/i.test(j.error?.message ?? '') }); return j.result; };
+  const call = createCall(rpc, { waits });
   const save = (n) => q("INSERT INTO wmeta VALUES('next',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(n);
   let busy = false;
   const TOO_BIG = /exceeds limit of \d+/i; // the network's own words for "that answer has too many events"

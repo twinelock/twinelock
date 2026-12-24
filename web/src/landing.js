@@ -255,25 +255,32 @@ function tokenInfo(m, id) {
     native ? null : el('div', {}, el('dt', { text: 'Read more' }), el('dd', {}, out(`https://robinhoodchain.blockscout.com/token/${m.token}`, 'Explorer'), ' ', out(`https://dexscreener.com/robinhood/${m.token}`, 'Chart'))))));
 }
 let delta = null;
+// a token without a picture gets a badge of ours: its letters, on a colour taken from its address, so two tokens with one name still look different
+function badge(m) {
+  if (m.kind === 'native') { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ph eth'); s.setAttribute('aria-hidden', 'true'); for (const [d, o] of [['M12 4 7 12.3 12 15.2Z', '.55'], ['M12 4 17 12.3 12 15.2Z', '.9'], ['M7 13.6 12 20 12 16.5Z', '.55'], ['M17 13.6 12 20 12 16.5Z', '.9']]) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'currentColor'); p.setAttribute('opacity', o); s.append(p); } return s; }
+  const s = el('span', { class: 'ph' + (m.kind === 'stock' ? ' stock' : ''), 'aria-hidden': 'true', text: initials(m.symbol) || '?' }); s.style.setProperty('--h', parseInt(m.token.slice(2, 8), 16) % 360); return s;
+}
 sourcesP.then((src) => {
   const all = src.items.map((m) => ({ ...m, volText: fmtUsd(m.volume24hUsd), label: m.means ? `${m.symbol} · “${m.means}”` : m.symbol }));
   const items = all.slice(0, 8);
   const rows = $('#mkt-rows'), find = $('#mkt-find'), said = $('#mkt-said');
   rows.textContent = '';
   if (!all.length) { find.closest('.mkt-find').hidden = true; rows.append(el('tr', {}, el('td', { colspan: 3, class: 'mute', text: 'Market data is unavailable right now. Try again in a minute.' }))); return; }
+  const vol = (m) => (m.volume24hUsd == null ? 'not known' : m.volume24hUsd ? fmtUsd(m.volume24hUsd) : 'no trades');
   const row = (m, i) => {
     const native = m.kind === 'native';
-    const img = m.image ? el('img', { src: m.image, alt: '', width: 24, height: 24, loading: 'lazy' }) : el('span', { class: 'ph', 'aria-hidden': 'true', text: initials(m.symbol) });
-    img.addEventListener?.('error', () => img.replaceWith(el('span', { class: 'ph', 'aria-hidden': 'true', text: initials(m.symbol) })), { once: true });
+    const img = m.image ? el('img', { src: m.image, alt: '', width: 24, height: 24, loading: 'lazy' }) : badge(m);
+    if (m.image) img.addEventListener('error', () => img.replaceWith(badge(m)), { once: true });
     const name = m.name && m.name.toLowerCase() !== m.symbol.toLowerCase() ? m.name : null;
     const id = 'ti-' + m.token.slice(2), open = el('button', { class: 'tsym', type: 'button', 'aria-expanded': 'false', text: m.symbol });
     const tr = el('tr', { class: 'trow', 'data-i': i },
       el('td', {}, el('div', { class: 'tok' }, img, el('span', {}, open,
         el('small', {}, name && el('span', { class: 'tname', title: name, text: name }), name && !native && el('span', { class: 'sep', text: ' · ' }), !native && el('span', { class: 'mono', title: m.token, text: short(m.token) })),
         m.lookalike && el('small', { class: 'warn', text: lookalikeText(m.lookalike) }),
-        el('small', { class: 'vol', text: fmtUsd(m.volume24hUsd) + ' in 24h' })))),
-      el('td', { class: 'num', text: fmtUsd(m.volume24hUsd) }),
-      el('td', {}, watchBtn(m)));
+        m.thin && el('small', { class: 'warn', text: `Fewer than ${src.minBuyers} buyers in 24h.` }),
+        el('small', { class: 'vol', text: vol(m) + (m.volume24hUsd == null ? '' : ' in 24h') })))),
+      el('td', { class: 'num', text: vol(m) }),
+      el('td', {}, m.far ? null : watchBtn(m)));
     tr.addEventListener('click', (e) => { // the whole row opens it, except its own star and a text selection
       if (e.target.closest('.watch-wrap') || (getSelection()?.toString() && !e.target.closest('.tsym'))) return;
       const was = tr.nextElementSibling?.id === id; rows.querySelectorAll('.tinfo').forEach((x) => x.remove()); rows.querySelectorAll('.tsym').forEach((x) => { x.setAttribute('aria-expanded', 'false'); x.removeAttribute('aria-controls'); });
@@ -285,14 +292,22 @@ sourcesP.then((src) => {
   const show = () => {
     const q = find.value.trim().toLowerCase();
     const hits = q ? all.filter((m) => m.token.toLowerCase() === q || (!/^0x[0-9a-f]{6,}$/.test(q) && (m.symbol.toLowerCase().includes(q) || (m.name ?? '').toLowerCase().includes(q))) || (q.startsWith('0x') && m.token.toLowerCase().startsWith(q))) : items;
-    rows.replaceChildren(...hits.slice(0, 20).map((m) => row(m, items.indexOf(m))));
-    if (!hits.length) {
-      const addr = /^0x[0-9a-f]{40}$/.test(q);
-      rows.append(el('tr', {}, el('td', { colspan: 3, class: 'mute' }, addr ? 'That token is not in the busiest pools. ' : `No token called “${find.value.trim().slice(0, 40)}” in the busiest pools. `)));
-    }
-    said.textContent = q ? `${hits.length} of ${all.length} tokens match${hits.length > 20 ? ', first 20 shown' : ''}` : '';
+    const near = hits.slice(0, 20); rows.replaceChildren(...near.map((m) => row(m, items.indexOf(m)))); clearTimeout(later); const mine = ++searchNo;
+    if (!q) { said.textContent = ''; return; }
+    const note = (text) => { rows.querySelector('.far-note')?.remove(); if (text) rows.append(el('tr', { class: 'far-note' }, el('td', { colspan: 3, class: 'mute', text }))); };
+    const count = (n, more) => (n ? `${n} ${n === 1 ? 'token' : 'tokens'} found${more}` : more ? 'Searching' + more : 'No token found');
+    // half an address finds nothing on the chain: wait for the rest
+    const part = /^0x[0-9a-f]*$/.test(q) && q.length !== 42; if ([...q].length < 2 || part || hits.some((m) => m.token.toLowerCase() === q)) { said.textContent = count(near.length, ''); if (!near.length) note(part ? 'Paste the whole address: 0x and 40 characters.' : 'Type at least two letters.'); return; }
+    said.textContent = count(near.length, ', looking through the whole chain'); if (!near.length) note('Looking through the whole chain…');
+    later = setTimeout(async () => {
+      let more; try { more = (await api('/v1/find?q=' + encodeURIComponent(q))).items; } catch { if (mine !== searchNo) return; said.textContent = count(near.length, '') + ' among the busiest'; note('The search of the whole chain is busy. Try again in a moment.'); return; }
+      if (mine !== searchNo) return;
+      const on = new Set(near.map((m) => m.token)), far = more.filter((m) => !on.has(m.token)).map((m) => all.find((x) => x.token === m.token) ?? { ...m, far: true });
+      note(''); rows.append(...far.map((m) => row(m, items.indexOf(m)))); const n = near.length + far.length; said.textContent = count(n, '');
+      if (!n) note(q.length === 42 && q.startsWith('0x') ? 'Nothing at that address calls itself a token.' : `No token called “${find.value.trim().slice(0, 40)}” has a market on Robinhood Chain. Try its address.`);
+    }, 450);
   };
-  find.addEventListener('input', show); show();
+  let later, searchNo = 0; find.addEventListener('input', show); show();
   const ago = src.updatedAt ? Math.max(0, Math.round((Date.now() - src.updatedAt) / 60000)) : null;
   $('#src-meta').textContent = `${items.length} most traded of ${all.length} tokens · GeckoTerminal${src.skipped ? ` · ${src.skipped} of ${src.pools} pools left out, fewer than ${src.minBuyers} buyers in 24h` : `, ${src.pools ?? ''} busiest pools`} · ${src.stale ? 'last good data ' : 'updated '}${ago === 0 ? 'just now' : ago + ' min ago'}`;
   const io = new IntersectionObserver(([e]) => {

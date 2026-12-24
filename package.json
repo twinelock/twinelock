@@ -18,7 +18,7 @@
     "vault": "node scripts/vault-local.mjs",
     "build:site": "vite build web -c web/vite.testnet.config.mjs",
     "build:server": "vite build -c server/vite.server.config.mjs",
-    "test": "node --test test/exposure.test.mjs test/spenders.test.mjs test/verdict.test.mjs test/tokens.test.mjs test/alerts.test.mjs test/sw.test.mjs",
+    "test": "node --test test/exposure.test.mjs test/spenders.test.mjs test/verdict.test.mjs test/tokens.test.mjs test/alerts.test.mjs test/sw.test.mjs test/rpc.test.mjs test/find.test.mjs",
     "test:contracts": "cd contracts && forge test",
     "test:vault": "node --test test/vault.test.mjs"
   },

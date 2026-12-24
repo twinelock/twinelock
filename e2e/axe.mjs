@@ -7,7 +7,7 @@ const b = await chromium.launch({ channel: 'chrome' });
 const out = [];
 for (const [w, h] of [[1440, 900], [375, 812]]) {
   for (const path of ['/', '/app.html']) {
-    const p = await b.newPage({ viewport: { width: w, height: h } });
+    const p = await b.newPage({ bypassCSP: true, viewport: { width: w, height: h } });
     const errors = []; p.on('pageerror', (e) => errors.push(e.message));
     await p.goto(base + path, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
     if (path === '/') { await p.click('.hero-alt a[href="#demo"]'); await p.click('#key-w'); await p.click('#key-q'); await p.waitForTimeout(800); await p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true))); }
