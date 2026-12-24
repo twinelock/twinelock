@@ -66,7 +66,7 @@ function verdictLine(v, r, money) {
     delegate: ['Another contract acts for this wallet.', `This wallet handed itself over to a contract we do not know (EIP-7702). Such a contract can move everything here without any permission. Wallet apps do this for smart features, so it can be fine: check that you turned it on yourself. If not, move your tokens to a new wallet.${r.open.length ? ' The permissions below come on top of that.' : ''}`],
     partial: [`${r.mute.slice(0, 3).join(', ')}${r.mute.length > 3 ? ` and ${r.mute.length - 3} more` : ''} could not be read.`, 'The token itself gave no usable answer, so we cannot say what can be taken there. Do not read this as safe.' + (r.open.length ? ' What we could read is below.' : ' We found nothing open in the others.')],
     unknown: ['Too many answers are missing for a conclusion.', 'Do not read this as safe. Wait a minute and check again.'],
-    none: ['No open permissions found.', 'Nothing to close among the tokens and apps we checked.'],
+    none: ['Nothing open among the apps we checked.', 'We ask about the contracts people use most. A permission given to a rarely used one would not show here.'],
   }[v.level] ?? [];
   return head ? el('div', { class: 'ck-verdict', 'data-level': v.level }, el('b', { text: head }), el('p', { text: body + copies })) : null;
 }

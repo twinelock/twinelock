@@ -5,7 +5,9 @@ const U = 'https://rpc.mainnet.chain.robinhood.com', rpc = async (method, params
 const src = await (await fetch(new URL('/api/v1/sources', url))).json(), toks = src.items.map((t) => t.token).filter((t) => !/^0x0+$/.test(t)), head = parseInt(await rpc('eth_blockNumber', []));
 const logs = await rpc('eth_getLogs', [{ fromBlock: '0x' + (head - 2500).toString(16), toBlock: '0x' + head.toString(16), address: toks, topics: ['0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925'] }]);
 // a wallet whose permission is still open right now: some are used up in the same minute they are given
-let who; for (const l of logs.filter((l) => l.topics.length === 3 && l.data.length === 66 && BigInt(l.data) > 2n ** 200n).slice(0, 40)) { const o = '0x' + l.topics[1].slice(26);
+// and given to a contract the site says it asks about: one given to a rarely used contract is a limit the result states
+const asks = new Set((await (await fetch(new URL('/api/v1/spenders', url))).json()).items.map((s) => s.address.toLowerCase()));
+let who; for (const l of logs.filter((l) => l.topics.length === 3 && asks.has('0x' + l.topics[2].slice(26)) && l.data.length === 66 && BigInt(l.data) > 2n ** 200n).slice(0, 40)) { const o = '0x' + l.topics[1].slice(26);
   const left = await rpc('eth_call', [{ to: l.address, data: '0xdd62ed3e' + l.topics[1].slice(2) + l.topics[2].slice(2) }, 'latest']); if (left && left.length > 2 && BigInt(left) > 2n ** 200n && (await rpc('eth_getCode', [o, 'latest'])) === '0x') { who = o; break; } }
 if (!who) { console.log('no wallet with an open permission in the last 2500 blocks: run again'); process.exit(1); }
 const b = await chromium.launch({ channel: 'chrome', args: GPU }), p = await b.newPage({ viewport: { width: +W, height: +H } }), errs = [], calls = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && (/rpc\.mainnet\.chain\.robinhood\.com/.test(m.text() + m.location().url) ? refused++ : errs.push(m.text().slice(0, 160))));

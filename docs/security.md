@@ -26,7 +26,7 @@ The guardian and the fee address were fixed when each vault was deployed. Both a
 - The second key is protected by a password in the browser. A compromised device or a tampered page can still trick its owner.
 
 ## The wallet check
-- It covers the tokens and contracts on our lists, not every one that exists. "No open permissions found" means among those.
+- It covers the tokens and contracts on our lists, not every one that exists. "Nothing open among the apps we checked" means exactly that.
 - For the tokens a wallet holds it asks about the 800 contracts that wallets allow most often; for the rest, about the top 40.
 - It does not cover NFTs, or permissions you signed off-chain that nobody has used yet.
 - It shows when a wallet handed itself to a contract (EIP-7702), and never says "nothing open" if it does not know that contract.
