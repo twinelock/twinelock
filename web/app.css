@@ -288,3 +288,6 @@ input:disabled { background: transparent; color: var(--mute); cursor: not-allowe
 .risk-ok { align-items: flex-start; } .risk-ok input { flex: none; margin-top: 2px; } .risk-ok input[aria-invalid=true] { outline: 2px solid var(--bad); outline-offset: 2px; }
 .rescue { grid-column: 1 / -1; order: 99; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 8px; max-width: 520px; }
 .rescue summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 500; }
+.wallets { padding-left: 28px; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.wallets:empty { display: none; }
+.wallets p { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }

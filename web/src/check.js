@@ -5,6 +5,7 @@ import { api, el, fmtAmt, short, track, alertTopic, hasAlert, checkAlerts, pushS
 import { lookalikeText } from '../../lib/tokens.mjs';
 import { verdict, rank, isPermit2 } from '../../lib/verdict.mjs';
 import { reader } from '../../lib/nodes.mjs';
+import { holding, wallets } from './wallet.js';
 const RPC = 'https://rpc.mainnet.chain.robinhood.com', EXPLORER = 'https://robinhoodchain.blockscout.com', KEY = 'pql.check';
 const CHAIN = { id: 4663, name: 'Robinhood Chain', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: { default: { http: [RPC] } }, blockExplorers: { default: { name: 'Blockscout', url: EXPLORER } } };
 const pub = createPublicClient({ chain: CHAIN, transport: reader(RPC, { timeout: 12_000 }) });
@@ -30,7 +31,7 @@ export async function recheck(sources) {
 async function close(btn, owner, o, li) {
   const lbl = btn.querySelector('.lbl'), say = (t) => (lbl.textContent = t); btn.disabled = true;
   try {
-    const wc = createWalletClient({ chain: CHAIN, transport: custom(window.ethereum) }), [a] = await wc.requestAddresses();
+    const wc = createWalletClient({ chain: CHAIN, transport: custom(await holding(owner)) }), [a] = await wc.requestAddresses();
     if (getAddress(a) !== owner) throw new Error(`Your wallet is on ${short(a)}. Switch it to ${short(owner)} first.`);
     if ((await wc.getChainId()) !== CHAIN.id) { try { await wc.switchChain({ id: CHAIN.id }); } catch (e) { if (e?.code === 4001) throw e; await wc.addChain({ chain: CHAIN }); await wc.switchChain({ id: CHAIN.id }); } }
     say('Confirm in your wallet');
@@ -48,7 +49,7 @@ function watchRow(owner) {
     b.addEventListener('click', async () => { b.disabled = true; said.textContent = ''; try { await alertTopic(topic, !on); if (!on) track('alert_subscribe'); paint(); row.querySelector('button').focus(); } catch (e) { b.disabled = false; said.textContent = e.message; } });
     row.replaceChildren(el('div', {}, el('b', { text: on ? 'Alerts are on for this wallet' : 'Hear about it when this changes' }),
       el('small', { text: 'A notification within about two minutes when a token we cover leaves or a new contract gets permission to take it, through Permit2 too. After 5 of a kind for one token in a day, one summary an hour. Not for ETH itself. Open this site at least twice a year to keep them; we remind you first.' }),
-      el('small', { text: on ? 'Our server keeps this address and your browser’s notification address until you turn it off.' : pushSupported() ? 'This is the one thing that sends us the address: our server has to know what to watch. No email, no account.' : IOS ? 'On iPhone and iPad, alerts work from the Home Screen: tap Share, then Add to Home Screen, open Twinelock from there and check this address again. Needs iOS 16.4 or newer.' : window.ethereum && PHONE ? 'Wallet apps cannot show notifications. Open twinelock.cloud in Chrome to turn alerts on.' : 'This browser cannot receive notifications.' }), said), pushSupported() ? b : '');
+      el('small', { text: on ? 'Our server keeps this address and your browser’s notification address until you turn it off.' : pushSupported() ? 'This is the one thing that sends us the address: our server has to know what to watch. No email, no account.' : IOS ? 'On iPhone and iPad, alerts work from the Home Screen: tap Share, then Add to Home Screen, open Twinelock from there and check this address again. Needs iOS 16.4 or newer.' : wallets().length && PHONE ? 'Wallet apps cannot show notifications. Open twinelock.cloud in Chrome to turn alerts on.' : 'This browser cannot receive notifications.' }), said), pushSupported() ? b : '');
   };
   paint(); checkAlerts().then((fixed) => fixed && paint()).catch(() => {}); return row;
 }
@@ -80,7 +81,7 @@ function render(box, owner, r) {
   const rows = v.open.map((o, i) => {
     const li = el('li', {}, el('div', {}, i === 0 && rank(o) === 3 && v.open.length > 1 && el('span', { class: 'ck-first', text: 'Look at this one first' }), el('b', { text: o.symbol }), ' to ', el('a', { class: 'link', href: `${EXPLORER}/address/${o.spender}`, target: '_blank', rel: 'noopener', title: o.spender, text: o.spenderName ? `${o.spenderName} ${short(o.spender)}` : short(o.spender) }), o.via && el('span', { class: 'ck-claim', text: ' through Permit2' }), o.spenderClaims && el('span', { class: 'ck-claim', text: ` calls itself “${o.spenderClaims}”` }),
       el('small', { text: `${o.builtin ? 'Built into this token for everyone, cannot be closed' : o.unlimited ? 'No amount limit' : o.decimals == null ? 'Limited' : 'Up to ' + fmtAmt(o.amount.toString(), o.decimals)}${o.until ? `, ends ${new Date(o.until * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''} · ${reach(o)}` }), o.lookalike && el('small', { text: lookalikeText(o.lookalike) }), el('small', { class: 'ck-err', role: 'status' })));
-    if (window.ethereum && !r.contract && !o.builtin) { const b = el('button', { class: 'btn btn-ghost', type: 'button', 'aria-label': `Close ${o.symbol} permission` }, el('span', { class: 'lbl', text: 'Close' })); b.addEventListener('click', () => close(b, owner, o, li)); li.append(b); }
+    if (wallets().length && !r.contract && !o.builtin) { const b = el('button', { class: 'btn btn-ghost', type: 'button', 'aria-label': `Close ${o.symbol} permission` }, el('span', { class: 'lbl', text: 'Close' })); b.addEventListener('click', () => close(b, owner, o, li)); li.append(b); }
     return li;
   });
   const CAP = 5, more = el('button', { class: 'link linkbtn', type: 'button', text: `Show all ${rows.length}`, onclick: () => { list.append(...rows.slice(CAP)); more.remove(); } });
@@ -97,7 +98,7 @@ function render(box, owner, r) {
     r.delegate && v.level !== 'delegate' ? el('p', { class: 'small' }, r.delegate.name ? 'This wallet runs as a smart account: ' : 'Also check this: another contract acts for this wallet and can move everything in it (EIP-7702): ', el('a', { class: 'link', href: `${EXPLORER}/address/${r.delegate.address}`, target: '_blank', rel: 'noopener', text: `${r.delegate.name ?? ''} ${short(r.delegate.address)}`.trim() }), r.delegate.name ? '. Your wallet app turned this on.' : '. If you did not turn that on, move your tokens to a new wallet.') : r.delegate ? el('p', { class: 'small' }, 'The contract: ', el('a', { class: 'link', href: `${EXPLORER}/address/${r.delegate.address}`, target: '_blank', rel: 'noopener', text: short(r.delegate.address) })) : null,
     v.open.some((o) => o.builtin && rank(o) >= 2) ? el('p', { class: 'small', text: 'A permission that is built into a token goes away only when you no longer hold that token.' }) : null,
     list, rows.length > CAP ? more : null,
-    r.open.length && !window.ethereum ? el('p', { class: 'small' }, ...(PHONE ? ['To close one, open this page inside your wallet app: ', el('a', { class: 'link', href: 'https://link.metamask.io/dapp/twinelock.cloud', rel: 'noopener', text: 'open in MetaMask' }), ', or type twinelock.cloud into your wallet’s own browser.'] : ['To close one here, open this page in the browser that has your wallet.'])) : null,
+    r.open.length && !wallets().length ? el('p', { class: 'small' }, ...(PHONE ? ['To close one, open this page inside your wallet app: ', el('a', { class: 'link', href: 'https://link.metamask.io/dapp/twinelock.cloud', rel: 'noopener', text: 'open in MetaMask' }), ', or type twinelock.cloud into your wallet’s own browser.'] : ['To close one here, open this page in the browser that has your wallet.'])) : null,
     r.hidden ? el('p', { class: 'small mute', text: `Not listed: ${plural(r.hidden, 'permission')} written into tokens for everyone, in tokens this wallet does not hold. You did not grant them and cannot close them.` }) : null,
     v.permit2 ? el('details', { class: 'ck-p2' }, el('summary', { text: 'What is Permit2?' }), el('p', { text: 'A shared approval contract that Uniswap and other swap apps use. Seeing it here is normal. It cannot move tokens by itself: it needs a signature from you, or an app you already allowed inside it. The ones we found are marked “through Permit2”.' }), el('p', { text: 'So the risk is in what you sign. Do not sign a request from a site you do not know. Closing Permit2 for a token stops both ways, and the next swap that needs it asks you again.' })) : null,
     watchRow(owner),

@@ -1,3 +1,4 @@
+import { wallets, provider } from './wallet.js';
 import { mountMark } from './mark.js';
 import { initials, lookalikeText } from '../../lib/tokens.mjs';
 import { api, PREVIEW, track, fmtUsd, short, reduceMotion, el, checkAlerts } from './api.js';
@@ -120,11 +121,11 @@ $('#hero-check').addEventListener('submit', (e) => {
   $('#check-in').value = v; $('#check').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' }); $('#check-form').requestSubmit();
 });
 // inside a wallet's own browser nobody should have to type an address
-const offerWallet = () => { if (window.ethereum) $('.use-wallet').hidden = false; };
+const offerWallet = () => { if (wallets().length) $('.use-wallet').hidden = false; };
 offerWallet(); addEventListener('ethereum#initialized', offerWallet, { once: true });
 $('.use-wallet').addEventListener('click', async () => {
   const help = $('#hero-help');
-  try { const [a] = await window.ethereum.request({ method: 'eth_requestAccounts' }); if (!a) return; $('#hero-in').value = a; $('#hero-check').requestSubmit(); }
+  try { const [a] = await provider().request({ method: 'eth_requestAccounts' }); if (!a) return; $('#hero-in').value = a; $('#hero-check').requestSubmit(); }
   catch (e) { help.classList.add('err'); help.textContent = e?.code === 4001 ? 'You declined in your wallet. You can paste the address instead.' : 'Your wallet did not answer. You can paste the address instead.'; }
 });
 // the hero shows one job at a time: the check, or the two-key demo

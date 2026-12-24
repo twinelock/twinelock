@@ -6,10 +6,11 @@ import ABI from './vault-abi.json';
 import { newKey, expandedKey, pqSign, ZERO, hexToBytes, encryptKey, decryptKey } from '../../lib/client.mjs';
 import { Kind, DAY, checkedActionHash, vaultActionHash, withdrawFee, readAccount } from '../../lib/vault.mjs';
 import { mountMark } from './mark.js';
+import { walletsSoon, pick, provider, usual, noWallet } from './wallet.js';
 mountMark(document.querySelector('.brand .logo'), { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches });
 
 const $ = (s, r = document) => r.querySelector(s);
-const S = { addr: null, wallet: null, key: null, E: null, acct: null, held: [], seen: new Set() };
+const S = { addr: null, wallet: null, key: null, E: null, acct: null, held: [], seen: new Set(), hooked: new Set() };
 // the same app runs both networks. Real and test vaults never share a key, a history or an alert
 const MAIN = document.documentElement.dataset.net === 'main', NS = MAIN ? 'pql.main.' : 'pql.', BELL = (a) => (MAIN ? 'm:' : 'a:') + a.toLowerCase(), HUBNET = MAIN ? '/v1/main' : '/v1';
 const KEYSTORE = (a) => NS + 'key.' + a.toLowerCase(), NEXTKEY = (a) => NS + 'nextkey.' + a.toLowerCase();
@@ -58,6 +59,7 @@ function niceErr(e) {
   const map = { BadPQSignature: 'The second key’s signature did not verify.', KeyMismatch: 'That is not the second key this vault uses.', NotOpen: 'That address has not opened a vault yet.', AlreadyOpen: 'This wallet already has a vault.', NoNewKey: 'That new key was not approved, or the approval was dropped by another action. Start the replacement again.', OtherKey: 'The key on that vault just changed. Check with its owner, then try again.', RecoveryPending: 'That vault’s second key is being replaced, so nothing can be added to it right now.', Insufficient: 'Not enough in your vault for that amount.', OverCap: 'Deposits of this token are closed or full right now.', TooEarly: 'The waiting time is not over yet.', NoRecovery: 'Key replacement by wallet alone is switched off for this vault.', SendFailed: 'That address cannot receive this token. Try another one.', ZeroAmount: 'Enter an amount above zero.' };
   const n = errName(e); if (n && map[n]) return map[n];
   if (e?.code === 4001 || /rejected|denied/i.test(e?.shortMessage || e?.message || '')) return 'You rejected the request in your wallet.';
+  if (e?.code === -32002 || /already pending/i.test(e?.message || '')) return 'Your wallet already has a request waiting. Open the wallet and answer it there.';
   if (/insufficient funds|exceeds the balance/i.test(e?.message || '')) return MAIN ? 'Your wallet does not have enough ETH on Robinhood Chain for this.' : 'Your wallet has no test ETH for gas. Get some from the free faucet linked in step 1.';
   return (e?.shortMessage || e?.message || 'Something failed').slice(0, 180);
 }
@@ -69,12 +71,11 @@ const day = (t) => new Date(t * 1000).toLocaleDateString('en-US', { month: 'long
 const txLink = (h) => (LOCAL ? el('span', { class: 'mono', title: h, text: short(h) }) : el('a', { class: 'link mono', href: `${cfg.explorer}/tx/${h}`, target: '_blank', rel: 'noopener', text: short(h) }));
 
 // ---------------- wallet ----------------
-async function useInjected() {
-  if (!window.ethereum) throw new Error('No wallet found in this browser. On a phone, open twinelock.cloud inside your wallet app’s browser.');
-  const wc = createWalletClient({ transport: custom(window.ethereum) });
+async function useInjected(w) {
+  const eth = pick(w), wc = createWalletClient({ transport: custom(eth) });
   const [a] = await wc.requestAddresses();
   S.wallet = { kind: 'injected' };
-  if (!S.hooked) { S.hooked = true; window.ethereum.on?.('accountsChanged', ([n]) => { if (n) setAddr(n).catch(() => {}); else location.reload(); }); }
+  if (!S.hooked.has(eth)) { S.hooked.add(eth); eth.on?.('accountsChanged', ([n]) => { if (provider() !== eth || S.wallet?.kind !== 'injected') return; if (n) setAddr(n).catch(() => {}); else location.reload(); }); }
   await setAddr(a);
 }
 async function useLocal() { // local fork only
@@ -87,7 +88,7 @@ async function useLocal() { // local fork only
 }
 async function write(functionName, args, over = {}) {
   const call = { ...V, functionName, args, ...over }, mine = S.wallet.kind === 'local';
-  const wc = createWalletClient({ account: mine ? S.wallet.account : S.addr, chain: CHAIN, transport: mine ? http(cfg.rpc) : custom(window.ethereum) });
+  const wc = createWalletClient({ account: mine ? S.wallet.account : S.addr, chain: CHAIN, transport: mine ? http(cfg.rpc) : custom(provider()) });
   if (!mine && (await wc.getChainId()) !== CHAIN.id) { try { await wc.switchChain({ id: CHAIN.id }); } catch (e) { if (e?.code === 4001) throw e; await wc.addChain({ chain: CHAIN }); await wc.switchChain({ id: CHAIN.id }); } }
   await pub.simulateContract({ account: S.addr, ...call });
   const hash = await wc.writeContract(call);
@@ -493,8 +494,13 @@ if (MAIN) Promise.all(cfg.tokens.map((t) => pub.readContract({ ...V, functionNam
 // ---------------- start ----------------
 const recheckAlerts = () => checkAlerts().then((fixed) => { if (fixed && S.acct?.open) { delete $('#guard').dataset.k; guard(); } }).catch(() => {});
 recheckAlerts(); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && recheckAlerts());
-$('#btn-connect').addEventListener('click', (e) => busy(e.currentTarget, useInjected).catch(() => {}));
+const box = $('#wallets'), join = (btn, w) => busy(btn, () => { say(btn, 'Approve in your wallet'); return useInjected(w); }).then(() => { box.replaceChildren(); $('#btn-connect .lbl').textContent = 'Connect another'; }, () => {});
+$('#btn-connect').addEventListener('click', async (e) => {
+  const btn = e.currentTarget, list = await walletsSoon();
+  if (list.length === 1) { box.replaceChildren(); return join(btn, list[0]); }
+  box.replaceChildren(...(list.length ? [el('p', { text: 'Which wallet?' }), ...list.map((w) => { const b = el('button', { class: 'btn btn-ghost', type: 'button' }, el('span', { class: 'lbl', text: w.name })); b.addEventListener('click', () => join(b, w)); return b; })] : noWallet()));
+});
 $('#btn-local')?.addEventListener('click', (e) => busy(e.currentTarget, useLocal).catch(() => {}));
 setStep('s-wallet', 'now');
 if (LOCAL && localStorage.getItem('pql.localdev')) useLocal().catch(() => {});
-else if (window.ethereum) window.ethereum.request({ method: 'eth_accounts' }).then(([a]) => a && useInjected()).catch(() => {}); // a wallet that already trusts this site comes back by itself
+else if (usual()) { const w = usual(); w.provider.request({ method: 'eth_accounts' }).then(([a]) => a && useInjected(w)).catch(() => {}); } // a wallet that already trusts this site comes back by itself
